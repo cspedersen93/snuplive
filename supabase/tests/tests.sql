@@ -1255,6 +1255,40 @@ reset role;
 delete from orders where id = '30000000-0000-0000-0000-0000000000a1';
 delete from shows where id = '10000000-0000-0000-0000-0000000000a1';
 
+-- 0046: loft over ubetalte køb, og solgte varer kan ikke slettes
+insert into shows (id, seller_id, title, category, status, starts_at) values ('10000000-0000-0000-0000-0000000000b6', '00000000-0000-0000-0000-00000000000a', 'Loft', 'dametoej', 'ended', now());
+insert into items (id, show_id, seller_id, name, price, position, status, for_sale, listed_at)
+  select ('20000000-0000-0000-0000-0000000b60' || lpad(g::text, 2, '0'))::uuid, '10000000-0000-0000-0000-0000000000b6', '00000000-0000-0000-0000-00000000000a', 'Loftvare ' || g, 50, g, 'unsold', true, now() from generate_series(1, 12) g;
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b"}', false);
+select public.buy_now(('20000000-0000-0000-0000-0000000b60' || lpad(g::text, 2, '0'))::uuid) from generate_series(1, 10) g;
+select t.ok((select count(*) from sales where buyer_id = '00000000-0000-0000-0000-00000000000b' and status = 'reserved' and item_id::text like '20000000-0000-0000-0000-0000000b60%') = 10, 'loft: ti ubetalte køb går igennem');
+select t.throws($$select public.buy_now('20000000-0000-0000-0000-0000000b6011')$$, 'venter på betaling');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000c"}', false);
+select public.buy_now('20000000-0000-0000-0000-0000000b6011');
+select t.ok((select count(*) from sales where item_id = '20000000-0000-0000-0000-0000000b6011') = 1, 'loft: en anden køber er ikke ramt');
+-- Som efter en refusion: varen er ledig igen, men står stadig på et køb.
+reset role;
+update items set status = 'unsold' where id = '20000000-0000-0000-0000-0000000b6001';
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a"}', false);
+select t.throws($$delete from items where id = '20000000-0000-0000-0000-0000000b6001' returning 1$$, 'kan ikke slettes');
+select t.ok((select count(*) from items where id = '20000000-0000-0000-0000-0000000b6001') = 1, 'sletning: en vare med et køb kan ikke slettes af sælgeren');
+delete from items where id = '20000000-0000-0000-0000-0000000b6012';
+select t.ok((select count(*) from items where id = '20000000-0000-0000-0000-0000000b6012') = 0, 'sletning: en vare uden køb kan stadig slettes');
+reset role;
+select set_config('request.jwt.claims', '', false);
+update sales set status = 'paid' where buyer_id = '00000000-0000-0000-0000-00000000000b' and item_id = '20000000-0000-0000-0000-0000000b6001';
+update items set status = 'unsold', for_sale = true where id = '20000000-0000-0000-0000-0000000b6012';
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b"}', false);
+select t.ok(public.unpaid_limit() = 10, 'loft: loftet er 10');
+reset role;
+select set_config('request.jwt.claims', '', false);
+delete from sales where item_id::text like '20000000-0000-0000-0000-0000000b60%';
+delete from shows where id = '10000000-0000-0000-0000-0000000000b6';
+select t.ok((select count(*) from items where show_id = '10000000-0000-0000-0000-0000000000b6') = 0, 'sletning: Relived selv kan stadig rydde op');
+
 -- 0045: reserverede brugernavne
 select t.ok(public.handle_reserved('relived') and public.handle_reserved('relived.support') and public.handle_reserved('Relived_dk') and public.handle_reserved('admin')
             and public.handle_reserved('ad.min') and public.handle_reserved('support') and public.handle_reserved('kunde_service') and public.handle_reserved('snuplive'),

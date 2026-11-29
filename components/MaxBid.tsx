@@ -65,6 +65,8 @@ export default function MaxBid({ item, loginHref, compact = false }: { item: Auc
     const n = parseKr(value);
     if (n === null) return toast(KR_HELP);
     if (n < min) return toast(`Dit maks-bud skal være mindst ${kr(min)}.`);
+    // Et stort spring er ofte en tastefejl, og et bud er bindende: spørg en ekstra gang.
+    if (n >= 1000 && n >= min * 5 && !window.confirm(`Dit maks-bud er ${kr(n)}. Det er meget mere end det mindste bud på ${kr(min)}, og et bud er bindende. Er beløbet rigtigt?`)) return;
     setBusy(true);
     const { error } = await getSupabase().rpc("set_max_bid", { p_item: item.id, p_amount: n });
     setBusy(false);
