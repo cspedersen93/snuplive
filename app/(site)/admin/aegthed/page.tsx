@@ -46,6 +46,15 @@ export default async function Aegthed() {
     admin.from("items").select(SELECT).eq("auth_status", "pending").is("removed_at", null).order("auth_at", { ascending: true }).limit(100),
     admin.from("items").select(SELECT).in("auth_status", ["approved", "rejected"]).order("auth_at", { ascending: false }).limit(20),
   ]);
+  // Nærbillederne ligger i den lukkede mappe og vises med links, der virker i en time. Billeder fra før flytningen
+  // ligger stadig i den offentlige mappe og vises derfra.
+  const authPaths = [...((openQ.data ?? []) as unknown as Row[]), ...((doneQ.data ?? []) as unknown as Row[])].flatMap((r) => r.auth_photos ?? []);
+  const signedAuth: Record<string, string> = {};
+  if (authPaths.length) {
+    const signed = await admin.storage.from("issues").createSignedUrls(authPaths, 3600);
+    for (const d of signed.data ?? []) if (d.path && d.signedUrl) signedAuth[d.path] = d.signedUrl;
+  }
+  const photoUrl = (path: string, proof: boolean) => (proof && signedAuth[path]) || storageUrl("items", path);
   if (openQ.error) {
     return (
       <div className="box">
@@ -85,9 +94,9 @@ export default async function Aegthed() {
             <div className="adm-auth-photos">
               {[...r.auth_photos, ...(r.images ?? []).slice(0, 2)].map((p, i) => (
                 <figure key={p} style={{ margin: 0 }}>
-                  <a href={storageUrl("items", p)} target="_blank" rel="noreferrer">
+                  <a href={photoUrl(p, i < r.auth_photos.length)} target="_blank" rel="noreferrer">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={storageUrl("items", p)} alt="" loading="lazy" />
+                    <img src={photoUrl(p, i < r.auth_photos.length)} alt="" loading="lazy" />
                   </a>
                   <figcaption>{i < r.auth_photos.length ? shotLabel(p) : "Billede på annoncen"}</figcaption>
                 </figure>

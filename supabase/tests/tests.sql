@@ -1255,5 +1255,34 @@ reset role;
 delete from orders where id = '30000000-0000-0000-0000-0000000000a1';
 delete from shows where id = '10000000-0000-0000-0000-0000000000a1';
 
+-- 0045: reserverede brugernavne
+select t.ok(public.handle_reserved('relived') and public.handle_reserved('relived.support') and public.handle_reserved('Relived_dk') and public.handle_reserved('admin')
+            and public.handle_reserved('ad.min') and public.handle_reserved('support') and public.handle_reserved('kunde_service') and public.handle_reserved('snuplive'),
+            'brugernavne: relived, admin og support er reserveret, også med punktum og _');
+select t.ok(not public.handle_reserved('maja') and not public.handle_reserved('adminna') and not public.handle_reserved('liva.k') and not public.handle_reserved('genbrugsguld'),
+            'brugernavne: almindelige navne er ikke reserveret');
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000c"}', false);
+select t.throws($$update profiles set handle = 'relived.support' where id = '00000000-0000-0000-0000-00000000000c' returning 1$$, 'reserveret');
+select t.throws($$update profiles set handle = 'admin' where id = '00000000-0000-0000-0000-00000000000c' returning 1$$, 'reserveret');
+select t.ok((select handle from profiles where id = '00000000-0000-0000-0000-00000000000c') !~ '^(relived|admin)', 'brugernavne: navnet blev ikke ændret');
+update profiles set display_name = display_name where id = '00000000-0000-0000-0000-00000000000c';
+select t.ok(true, 'brugernavne: andre felter kan stadig gemmes');
+reset role;
+select set_config('request.jwt.claims', '', false);
+update profiles set handle = 'relived' where id = '00000000-0000-0000-0000-00000000000c';
+select t.ok((select handle from profiles where id = '00000000-0000-0000-0000-00000000000c') = 'relived', 'brugernavne: Relived selv kan give en konto et reserveret navn');
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000c"}', false);
+update profiles set area = 'Hvidovre' where id = '00000000-0000-0000-0000-00000000000c';
+select t.ok((select area from profiles where id = '00000000-0000-0000-0000-00000000000c') = 'Hvidovre', 'brugernavne: en konto med et reserveret navn kan stadig rette sin profil');
+reset role;
+select set_config('request.jwt.claims', '', false);
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000e1', 'admin@firma.dk'), ('00000000-0000-0000-0000-0000000000e2', 'relived.kontakt@mail.dk'), ('00000000-0000-0000-0000-0000000000e3', 'hanne@mail.dk');
+select t.ok((select handle ~ '^bruger[0-9]*$' from profiles where id = '00000000-0000-0000-0000-0000000000e1'), 'brugernavne: admin@… får ikke navnet admin');
+select t.ok((select handle ~ '^bruger[0-9]*$' from profiles where id = '00000000-0000-0000-0000-0000000000e2'), 'brugernavne: relived.kontakt@… får ikke et relived-navn');
+select t.ok((select handle from profiles where id = '00000000-0000-0000-0000-0000000000e3') = 'hanne', 'brugernavne: andre får navnet fra mailadressen som før');
+delete from auth.users where id in ('00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-0000000000e2', '00000000-0000-0000-0000-0000000000e3');
+
 select t.ok((select count(*) from pg_publication_tables where pubname = 'supabase_realtime') = 4, 'realtime er slået til for shows, ting, chat og snup');
 \echo 'Alle tests bestået'

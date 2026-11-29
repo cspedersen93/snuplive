@@ -219,6 +219,73 @@ export async function mailAuctionWins(admin: AdminClient, itemId?: string) {
 const stamp = (iso: string | null) => (iso ? `${dayLabel(iso).toLowerCase()} kl. ${clock(iso)}` : "");
 
 /**
+ * Køb, der ikke er betalt: køberen får én samlet påmindelse, første gang det daglige job kører efter købet.
+ * Samme kolonne som mailen til vindere af budsalg (sales.won_mail_at, 0040), så ingen får to mails om samme køb.
+ * Køb fra den seneste time springes over, så man ikke får en mail, mens man stadig handler i et show.
+ */
+export async function mailPayReminders(admin: AdminClient) {
+  try {
+    const since = new Date(Date.now() - RESERVATION_DAYS * 864e5).toISOString();
+    const until = new Date(Date.now() - 3600e3).toISOString();
+    const { data, error } = await admin
+      .from("sales")
+      .select("id,price,buyer_id,created_at,item:items(name),seller:profiles!sales_seller_id_fkey(handle)")
+      .eq("status", "reserved")
+      .is("won_mail_at", null)
+      .gte("created_at", since)
+      .lte("created_at", until)
+      .order("created_at", { ascending: true })
+      .limit(500);
+    if (error) return 0; // 0040 er ikke kørt endnu
+    type Row = { id: string; price: number; buyer_id: string; created_at: string; item: { name: string } | null; seller: { handle: string } | null };
+    const byBuyer = new Map<string, Row[]>();
+    for (const r of (data ?? []) as unknown as Row[]) byBuyer.set(r.buyer_id, [...(byBuyer.get(r.buyer_id) ?? []), r]);
+    let sent = 0;
+    for (const [buyer, rows] of byBuyer) {
+      // Kun de køb, vi selv når at stemple, kommer med i mailen.
+      const { data: mine } = await admin
+        .from("sales")
+        .update({ won_mail_at: new Date().toISOString() })
+        .in("id", rows.map((r) => r.id))
+        .eq("status", "reserved")
+        .is("won_mail_at", null)
+        .select("id");
+      const ids = new Set(((mine ?? []) as { id: string }[]).map((m) => m.id));
+      const list = rows.filter((r) => ids.has(r.id));
+      if (!list.length) continue;
+      const to = await emailOf(admin, buyer);
+      if (!to) continue;
+      const deadline = new Date(new Date(list[0].created_at).getTime() + RESERVATION_DAYS * 864e5).toISOString();
+      const n = list.length;
+      await sendMail({
+        to: [to],
+        subject: n === 1 ? `Husk at betale: ${list[0].item?.name ?? "din vare"}`.slice(0, 140) : `Husk at betale dine ${n} varer på Relived`,
+        text: [
+          "Hej",
+          "",
+          n === 1 ? "Du har købt en vare på Relived, som ikke er betalt endnu:" : `Du har købt ${n} varer på Relived, som ikke er betalt endnu:`,
+          "",
+          ...list.map((r) => `- ${r.item?.name ?? "Vare"}, ${kr(r.price)} hos ${at(r.seller?.handle, "sælgeren")}`),
+          "",
+          `Betal under Mine køb senest ${stamp(deadline)}:`,
+          `${SITE_URL}/kurv`,
+          "",
+          "Fragt og køberbeskyttelse kommer oveni. Du ser den samlede pris, før du betaler.",
+          "Betaler du ikke inden fristen, bliver købet annulleret, og sælgeren kan sælge varen igen.",
+          ...SIGN,
+        ].join("\n"),
+      });
+      sent++;
+    }
+    return sent;
+  } catch (e) {
+    console.error("[relived] påmindelse om betaling blev ikke sendt", e);
+    return 0;
+  }
+}
+
+
+/**
  * Afhentningen er ikke bekræftet af både køber og sælger (0041_afhentning.sql): den eller de, der mangler, får en
  * påmindelse. `done` fortæller, hvem der allerede har bekræftet.
  */

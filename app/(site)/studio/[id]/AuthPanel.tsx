@@ -63,7 +63,8 @@ export default function AuthPanel({
         // Billederne bliver ikke beskåret, så koder og prægninger i kanten kommer med.
         const jpeg = await fitImage(shot.file, 1800, 0.88);
         const path = `${sellerId}/${itemId}/auth-${s.key}${Date.now().toString(36)}.jpg`;
-        const up = await sb.storage.from("items").upload(path, jpeg, { contentType: "image/jpeg", cacheControl: "31536000" });
+        // Den lukkede mappe: billederne kan vise kvitteringer med navn og adresse og må kun ses af Relived.
+        const up = await sb.storage.from("issues").upload(path, jpeg, { contentType: "image/jpeg" });
         if (up.error) throw up.error;
         paths.push(path);
       }

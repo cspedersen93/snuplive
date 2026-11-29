@@ -1,4 +1,4 @@
-import { mailAuctionWins } from "@/lib/orderMails";
+import { mailAuctionWins, mailPayReminders } from "@/lib/orderMails";
 import { fail, json } from "@/lib/api";
 import { unquoteEnv } from "@/lib/env";
 import { sendFollowDigest } from "@/lib/followDigest";
@@ -32,6 +32,8 @@ export async function GET(req: Request) {
   const offersExpired = await admin.rpc("expire_offers");
   // Vindere af budsalg, der ikke fik deres mail, da budsalget sluttede (0040_budsalg_mail.sql).
   const auctionMails = await mailAuctionWins(admin);
+  // Køb, der ikke er betalt: én samlet påmindelse til køberen.
+  const payReminders = await mailPayReminders(admin);
   return json({
     ...(await dailyMaintenance(admin, stripe)),
     staleShowsEnded: stale.data ?? 0,
@@ -42,6 +44,7 @@ export async function GET(req: Request) {
     searchAlerts,
     offersExpired: offersExpired.error ? 0 : (offersExpired.data ?? 0),
     auctionMails,
+    payReminders,
   });
 }
 
