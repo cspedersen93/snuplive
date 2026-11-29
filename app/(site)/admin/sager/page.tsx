@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/admin";
 import { CARRIERS, isCarrier, trackingText } from "@/lib/carriers";
 import { clock, dayLabel, kr } from "@/lib/format";
 import { clipUrl, itemImage } from "@/lib/images";
+import { handinPhotos } from "@/lib/handin";
 import { historyText, issuePhotos, partyHistory } from "@/lib/issueProof";
 import { CARRIER_COVER, ISSUE_REASONS, isIssueReason, RESOLUTION_TEXT } from "@/lib/issues";
 import { fetchPickupMarks } from "@/lib/pickup";
@@ -135,6 +136,8 @@ export default async function Admin() {
     .not("scan_flagged_at", "is", null)
     .order("label_created_at", { ascending: true });
   const unscanned = (scanQ.error ? [] : (scanQ.data ?? [])) as unknown as ScanRow[];
+  // Sælgerens billeder af pakken ved afleveringen (0044_afleveret_billede.sql). Uden filen: ingen.
+  const handins = await handinPhotos(admin, withOrder.map((i) => i.order!.id));
   const [photos, buyers, sellers, marks] = await Promise.all([
     issuePhotos(admin, open.map((i) => i.id)),
     partyHistory(admin, "buyer", [...withOrder.map((i) => i.order!.buyer_id), ...pickups.map((o) => o.buyer_id), ...unscanned.map((o) => o.buyer_id)]),
@@ -235,6 +238,22 @@ export default async function Admin() {
                   );
                 })}
               </div>
+              {handins[o.id] ? (
+                <>
+                  <h3>Pakken, da sælgeren afleverede den{handins[o.id].at ? ` (${at(handins[o.id].at!)})` : ""}</h3>
+                  <div className="proof-grid">
+                    {handins[o.id].urls.map((url, n) => (
+                      <figure key={url}>
+                        <a href={url} target="_blank" rel="noopener noreferrer">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={url} alt={`Sælgerens billede af pakken ${n + 1}`} />
+                        </a>
+                        <figcaption>Sælgerens billede af pakken {n + 1}</figcaption>
+                      </figure>
+                    ))}
+                  </div>
+                </>
+              ) : null}
               <h3>Det, køberen har fået</h3>
               {photos[i.id]?.length ? (
                 <div className="proof-grid">

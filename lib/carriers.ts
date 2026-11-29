@@ -45,6 +45,14 @@ export function trackingText(status: string | null | undefined) {
   return status ? (TRACKING_TEXT[status] ?? TRACKING_TEXT.GENERAL) : null;
 }
 
+/**
+ * Til en ordre, der står som sendt: er pakken markeret som afleveret af sælgeren (0044), før fragtfirmaet har scannet
+ * den, siger sporingen stadig "Labelen er lavet". Det vises ikke, for det ville modsige "Sendt".
+ */
+export function sentTrackingText(status: string | null | undefined) {
+  return status === "INFORMED" ? null : trackingText(status);
+}
+
 export function distanceText(m: number | null) {
   if (m === null || !Number.isFinite(m)) return "";
   return m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1).replace(".", ",")} km`;

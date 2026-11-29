@@ -1307,6 +1307,10 @@ afsluttes af sig selv 7 dage efter betalingen.
 
 Test: `qa_afhentning_bekraeft.py` (med filen) og `qa_afhentning_bekraeft.py uden`.
 
+## Afleveret med billede af pakken (0044)
+
+Uden sporing fra Shipmondo kan en pakke med Reliveds label ikke skifte til "Sendt" af sig selv. Sælgeren kan derfor markere pakken som afleveret i studiet, når der er lagt mindst ét billede af pakken op (højst to, i den lukkede mappe `issues`). Ordren bliver "Sendt", køberen får en mail, og handlen afsluttes efter 7 dage, hvis køberen ikke melder et problem. Billederne vises på sagen i backoffice (`lib/handin.ts`, `markHandedIn` i `lib/orders.ts`). Scanner fragtfirmaet pakken, opdateres sporingen stadig.
+
 ## Udbetalingskonti ved skift til rigtige Stripe-nøgler (0043)
 
 En sælger, der har tilknyttet udbetaling med Stripes testnøgler, har en testkonto, som ikke findes med de rigtige nøgler. `payout_accounts.livemode` husker, hvilket miljø kontoen hører til (`lib/payouts.ts`). Kører siden i det andet miljø, sættes kontoen til "ikke klar", sælgeren tilknytter udbetaling igen og får en ny konto, og penge fra afsluttede handler venter imens. Kør `0043_udbetalingskonti.sql`, mens siden stadig bruger testnøglerne.

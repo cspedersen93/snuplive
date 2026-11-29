@@ -2530,3 +2530,11 @@ a.feed-live-cta:hover{text-decoration:underline;text-underline-offset:3px}
 
 /* ── "Film bunken"-knappen: teksten må dele sig over to linjer på smalle skærme ── */
 .pile-open{white-space:normal;text-align:center;text-wrap:balance}
+
+/* ── Sælgeren markerer en pakke som afleveret med et billede af pakken (0044) ── */
+.handin{display:grid;gap:10px;margin-top:10px;padding-top:12px;border-top:1px solid var(--line)}
+.handin .btn{min-height:44px}
+.handin-pick{cursor:pointer}
+.handin-photos{display:flex;gap:10px;flex-wrap:wrap}
+.handin-photos figure{margin:0;display:grid;gap:6px;justify-items:start}
+.handin-photos img{width:112px;height:112px;object-fit:cover;border-radius:12px;border:1px solid var(--line)}

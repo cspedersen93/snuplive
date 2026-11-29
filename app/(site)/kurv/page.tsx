@@ -6,7 +6,7 @@ import { IconInfo } from "@/components/Icons";
 import { itemMeta } from "@/components/Screen";
 import SetupNotice from "@/components/SetupNotice";
 import { requireProfile } from "@/lib/auth";
-import { CARRIERS, isCarrier, trackingText } from "@/lib/carriers";
+import { CARRIERS, isCarrier, sentTrackingText, trackingText } from "@/lib/carriers";
 import { BUYER_RESOLUTION_TEXT, ISSUE_REASONS, isIssueReason } from "@/lib/issues";
 import { clock, dayLabel, kr } from "@/lib/format";
 import { fetchBundles } from "@/lib/bundles";
@@ -377,7 +377,7 @@ function OrderCard({
           ) : null}
           {o.status === "shipped" ? (
             <span className="muted">
-              {o.sp_name && trackingText(o.tracking_status) ? `${trackingText(o.tracking_status)} ` : `Sendt ${when(o.shipped_at)}. `}
+              {o.sp_name && sentTrackingText(o.tracking_status) ? `${sentTrackingText(o.tracking_status)} ` : `Sendt ${when(o.shipped_at)}. `}
               {o.tracking ? (
                 <>
                   Sporingsnummer{" "}

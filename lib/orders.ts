@@ -582,6 +582,32 @@ export async function markHandedInTest(admin: AdminClient, orderId: string, sell
   return true;
 }
 
+/**
+ * Sælgeren har afleveret en pakke med Reliveds label og lagt billeder af pakken op (0044_afleveret_billede.sql).
+ * Ordren bliver "Sendt", og køberen får en mail. Billederne skal ligge i sælgerens egen mappe i den lukkede mappe.
+ */
+export async function markHandedIn(admin: AdminClient, orderId: string, sellerId: string, photos: string[]) {
+  const own = photos.filter((p) => typeof p === "string" && p.startsWith(`${sellerId}/`) && /^[\w/.-]+\.jpg$/.test(p));
+  if (!own.length || own.length !== photos.length || own.length > 2) return "photos" as const;
+  const signed = await admin.storage.from("issues").createSignedUrls(own, 60);
+  if (signed.error || (signed.data ?? []).filter((d) => d.signedUrl).length !== own.length) return "photos" as const;
+  const at = nowIso();
+  const { data, error } = await admin
+    .from("orders")
+    .update({ status: "shipped", shipped_at: at, handin_at: at, handin_photos: own })
+    .eq("id", orderId)
+    .eq("seller_id", sellerId)
+    .eq("status", "paid")
+    .eq("delivery", "ship")
+    .eq("issue_open", false)
+    .not("shipmondo_shipment_id", "is", null)
+    .select("id");
+  if (error) throw error;
+  if (!data?.length) return "state" as const;
+  await admin.from("sales").update({ status: "shipped" }).eq("order_id", orderId).eq("status", "paid");
+  return "ok" as const;
+}
+
 // ── Fragtlabels og sporing ──────────────────────────────────────────────────
 
 export class LabelError extends Error {}

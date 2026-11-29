@@ -2,13 +2,14 @@ import Link from "next/link";
 import { IconBox, IconCard, IconInfo } from "@/components/Icons";
 import PickupConfirm from "@/components/PickupConfirm";
 import { itemMeta } from "@/components/Screen";
-import { CARRIERS, isCarrier, LABEL_WEIGHTS, trackingText } from "@/lib/carriers";
+import { CARRIERS, isCarrier, LABEL_WEIGHTS, sentTrackingText, trackingText } from "@/lib/carriers";
 import { issuePhotos } from "@/lib/issueProof";
 import { fetchReturns, sellerDebt, type OrderReturn } from "@/lib/returns";
 import { ISSUE_REASONS, isIssueReason } from "@/lib/issues";
 import { clock, dayLabel, kr } from "@/lib/format";
 import { fetchPickupMarks } from "@/lib/pickup";
 import { DELIVERED_COMPLETE_DAYS, DELIVERY, RESERVATION_DAYS, sellerPayout, PARCELS } from "@/lib/pricing";
+import { handinReady } from "@/lib/handin";
 import { retireForeignAccounts } from "@/lib/payouts";
 import { hasShipmondo, shipmondoSandbox } from "@/lib/shipmondo";
 import { getStripe, stripeTestMode } from "@/lib/stripe";
@@ -111,6 +112,8 @@ export default async function SellerPayments({ uid, search, displayName }: { uid
   const labels = ready && hasShipmondo();
   // Testlabels (Shipmondos sandbox) bliver aldrig scannet. Kun dér kan sælgeren selv markere pakken som afleveret.
   const testLabels = labels && shipmondoSandbox();
+  // Med rigtige labels kan sælgeren markere pakken som afleveret med et billede af pakken (0044_afleveret_billede.sql).
+  const handin = labels && (await handinReady(supabase));
 
   // Testkonti hos Stripe gælder ikke med de rigtige nøgler (0043): de vises som "ikke tilknyttet".
   const adminForPayouts = createAdminClient();
@@ -250,9 +253,10 @@ export default async function SellerPayments({ uid, search, displayName }: { uid
                           </p>
                         ) : null}
                         <p className="fine">
-                          Pak varerne godt ind, sæt labelen på, og aflever pakken i en {isCarrier(o.sp_carrier) ? CARRIERS[o.sp_carrier].name : ""}-pakkeshop.
-                          Ordren skifter selv til &quot;Sendt&quot;, når fragtfirmaet har scannet pakken. Det er scanningen, der tæller, så bed om
-                          en kvittering i pakkeshoppen, og gem den, til køberen har fået pakken.
+                          Pak varerne godt ind, sæt labelen på, og aflever pakken i en {isCarrier(o.sp_carrier) ? CARRIERS[o.sp_carrier].name : ""}-pakkeshop.{" "}
+                          {handin && !testLabels
+                            ? "Tag et billede af pakken, før du afleverer den, og bed om en kvittering i pakkeshoppen."
+                            : "Ordren skifter selv til \"Sendt\", når fragtfirmaet har scannet pakken. Det er scanningen, der tæller, så bed om en kvittering i pakkeshoppen, og gem den, til køberen har fået pakken."}
                           {o.tracking ? ` Sporingsnummer ${o.tracking}.` : ""}
                         </p>
                         {o.tracking && isCarrier(o.sp_carrier) ? (
@@ -263,9 +267,11 @@ export default async function SellerPayments({ uid, search, displayName }: { uid
                         ) : null}
                         {testLabels ? (
                           <div className="row">
-                            <HandedIn orderId={o.id} />
+                            <HandedIn orderId={o.id} uid={uid} test />
                             <span className="fine">Testlabels bliver ikke scannet. Knappen findes kun i testfasen.</span>
                           </div>
+                        ) : handin && !o.issue_open ? (
+                          <HandedIn orderId={o.id} uid={uid} />
                         ) : null}
                       </div>
                     ) : labels ? (
@@ -369,8 +375,8 @@ export default async function SellerPayments({ uid, search, displayName }: { uid
                   <strong>@{o.buyer?.handle ?? "køber"} · {o.sales.length} {o.sales.length === 1 ? "vare" : "varer"}</strong>
                   <span>
                     {o.status === "shipped"
-                      ? o.sp_id && trackingText(o.tracking_status)
-                        ? `${trackingText(o.tracking_status)}${o.delivered_at ? ` Ordren afsluttes senest ${DELIVERED_COMPLETE_DAYS} dage efter.` : ""}`
+                      ? o.sp_id && sentTrackingText(o.tracking_status)
+                        ? `${sentTrackingText(o.tracking_status)}${o.delivered_at ? ` Ordren afsluttes senest ${DELIVERED_COMPLETE_DAYS} dage efter.` : ""}`
                         : `Sendt${o.tracking ? ` · ${o.carrier ?? ""} ${o.tracking}` : ""}. Venter på, at køberen bekræfter.`
                       : o.status === "refunded"
                         ? "Refunderet til køberen."

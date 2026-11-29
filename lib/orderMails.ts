@@ -3,7 +3,7 @@ import { SITE_URL } from "@/lib/env";
 import { clock, dayLabel, kr, vareOrd } from "@/lib/format";
 import { adminEmails, sendMail } from "@/lib/mail";
 import { pickupReady } from "@/lib/pickup";
-import { RESERVATION_DAYS, sellerPayout } from "@/lib/pricing";
+import { AUTO_COMPLETE_DAYS, RESERVATION_DAYS, sellerPayout } from "@/lib/pricing";
 import type { AdminClient } from "@/lib/supabase/admin";
 
 /**
@@ -294,6 +294,38 @@ export async function mailPickupReminder(admin: AdminClient, orderId: string, do
  * En pakke med Reliveds label er ikke scannet af fragtfirmaet flere dage efter, at labelen blev lavet
  * (0042_rettelser.sql). Sælgeren får en mail, og Relived får besked og afgør ordren under Sager.
  */
+/** Sælgeren har afleveret pakken og lagt et billede af den op: køberen får besked (0044_afleveret_billede.sql). */
+export async function mailHandedIn(admin: AdminClient, orderId: string) {
+  try {
+    const [o] = await fetchOrders(admin, [orderId]);
+    if (!o) return;
+    const to = await emailOf(admin, o.buyer_id);
+    if (!to) return;
+    const { data } = await admin.from("orders").select("tracking").eq("id", orderId).maybeSingle();
+    const tracking = (data as { tracking?: string | null } | null)?.tracking ?? null;
+    const carrier = isCarrier(o.sp_carrier) ? CARRIERS[o.sp_carrier] : null;
+    await sendMail({
+      to: [to],
+      replyTo: adminEmails(),
+      subject: `Din pakke fra ${at(o.seller?.handle, "sælgeren")} er afleveret til fragtfirmaet`,
+      text: [
+        "Hej",
+        "",
+        `${at(o.seller?.handle, "Sælgeren")} har afleveret din pakke${carrier ? ` hos ${carrier.name}` : ""} og lagt et billede af pakken op som dokumentation:`,
+        "",
+        ...itemLines(o),
+        "",
+        ...(tracking ? [`Pakkenummer: ${tracking}`, ""] : []),
+        `Når du har fået pakken, bekræfter du det under Mine køb. Er der noget galt, så meld det samme sted ("Er der et problem med ordren?"), så holder vi pengene tilbage. Hører vi ikke fra dig, afsluttes handlen efter ${AUTO_COMPLETE_DAYS} dage, og sælgeren får pengene.`,
+        `${SITE_URL}/kurv`,
+        ...SIGN,
+      ].join("\n"),
+    });
+  } catch (e) {
+    console.error("[relived] mail om afleveret pakke fejlede", orderId, e);
+  }
+}
+
 export async function mailScanMissing(admin: AdminClient, orderId: string) {
   try {
     const [o] = await fetchOrders(admin, [orderId]);

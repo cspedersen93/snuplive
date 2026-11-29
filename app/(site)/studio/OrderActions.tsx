@@ -3,6 +3,7 @@
 import { parseKr } from "@/lib/format";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { fitImage } from "@/lib/resizeImage";
 import { getSupabase } from "@/lib/supabase/client";
 import { errorText, toast } from "@/lib/toast";
 import ShareClipButton from "@/components/ShareClipButton";
@@ -257,19 +258,52 @@ export function LabelMaker({
 }
 
 /**
- * Kun i testfasen: en pakke med testlabel markeres som afleveret, for testlabels bliver aldrig scannet.
- * Med rigtige labels skifter ordren først til "Sendt", når fragtfirmaet har scannet pakken (0042_rettelser.sql).
+ * Sælgeren har afleveret en pakke med Reliveds label. Med rigtige labels skal der lægges et billede af pakken op,
+ * hvor labelen kan læses (0044_afleveret_billede.sql). Billedet ligger i en lukket mappe og er sælgerens dokumentation.
+ * I testfasen (test = true) er der intet billede, for testlabels bliver aldrig scannet.
  */
-export function HandedIn({ orderId }: { orderId: string }) {
+export function HandedIn({ orderId, uid, test = false }: { orderId: string; uid: string; test?: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [photos, setPhotos] = useState<{ path: string; url: string }[]>([]);
+  const MAX = 2;
+
+  async function onFiles(e: React.ChangeEvent<HTMLInputElement>) {
+    const files = [...(e.target.files ?? [])].slice(0, MAX - photos.length);
+    e.target.value = "";
+    if (!files.length) return;
+    setUploading(true);
+    try {
+      const sb = getSupabase();
+      for (const file of files) {
+        if (!file.type.startsWith("image/")) throw new Error("Vælg et billede (JPG, PNG eller HEIC fra telefonen).");
+        if (file.size > 20 * 1024 * 1024) throw new Error("Billedet er for stort. Vælg et billede under 20 MB.");
+        const jpeg = await fitImage(file, 1600, 0.85);
+        const path = `${uid}/pakke-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+        const up = await sb.storage.from("issues").upload(path, jpeg, { contentType: "image/jpeg" });
+        if (up.error) throw up.error;
+        setPhotos((cur) => [...cur, { path, url: URL.createObjectURL(jpeg) }]);
+      }
+    } catch (err) {
+      toast(errorText(err, "Billedet kunne ikke gemmes. Prøv et andet billede."));
+    } finally {
+      setUploading(false);
+    }
+  }
+
   async function done() {
+    if (!test && !photos.length) return toast("Læg et billede af pakken op, så labelen kan læses.");
     setBusy(true);
     try {
-      const r = await fetch(`/api/orders/${orderId}/afleveret`, { method: "POST" });
+      const r = await fetch(`/api/orders/${orderId}/afleveret`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(test ? {} : { photos: photos.map((p) => p.path) }),
+      });
       const j = (await r.json().catch(() => ({}))) as { error?: string };
       if (!r.ok) throw new Error(j.error || "Det lykkedes ikke.");
-      toast("Testpakken er markeret som afleveret.");
+      toast(test ? "Testpakken er markeret som afleveret." : "Pakken er markeret som afleveret. Køberen har fået besked.");
       router.refresh();
     } catch (e) {
       toast(errorText(e));
@@ -277,10 +311,45 @@ export function HandedIn({ orderId }: { orderId: string }) {
       setBusy(false);
     }
   }
+
+  if (test) {
+    return (
+      <button className="btn btn-line btn-sm" type="button" onClick={done} disabled={busy}>
+        {busy ? "Gemmer …" : "Testlabel: markér som afleveret"}
+      </button>
+    );
+  }
   return (
-    <button className="btn btn-line btn-sm" type="button" onClick={done} disabled={busy}>
-      {busy ? "Gemmer …" : "Testlabel: markér som afleveret"}
-    </button>
+    <div className="handin">
+      <p className="fine">
+        <b>Har du afleveret pakken?</b> Tag et billede af pakken, så labelen kan læses, og læg det op her. Så skifter ordren til
+        &quot;Sendt&quot;, og køberen får besked.
+      </p>
+      {photos.length ? (
+        <div className="handin-photos">
+          {photos.map((p, n) => (
+            <figure key={p.path}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={p.url} alt={`Dit billede af pakken ${n + 1}`} />
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setPhotos((cur) => cur.filter((x) => x.path !== p.path))} disabled={busy}>
+                Fjern
+              </button>
+            </figure>
+          ))}
+        </div>
+      ) : null}
+      <div className="row">
+        {photos.length < MAX ? (
+          <label className="btn btn-line btn-sm handin-pick">
+            {uploading ? "Gemmer billedet …" : photos.length ? "Tilføj et billede mere" : "Tag eller vælg et billede"}
+            <input type="file" accept="image/*" capture="environment" onChange={onFiles} disabled={uploading || busy} hidden />
+          </label>
+        ) : null}
+        <button className="btn btn-ivory btn-sm" type="button" onClick={done} disabled={busy || uploading || !photos.length}>
+          {busy ? "Gemmer …" : "Jeg har afleveret pakken"}
+        </button>
+      </div>
+    </div>
   );
 }
 
