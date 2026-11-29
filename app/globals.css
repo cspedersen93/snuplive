@@ -2527,3 +2527,6 @@ a.feed-live-cta:hover{text-decoration:underline;text-underline-offset:3px}
 .pickup-btns{display:flex;flex-wrap:wrap;gap:8px}
 /* Knapperne trykkes på telefonen, mens man står med varen i hånden: en stor trykflade. */
 .pickup-box .btn{min-height:44px}
+
+/* ── "Film bunken"-knappen: teksten må dele sig over to linjer på smalle skærme ── */
+.pile-open{white-space:normal;text-align:center;text-wrap:balance}
