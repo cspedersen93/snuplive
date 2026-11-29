@@ -1307,6 +1307,10 @@ afsluttes af sig selv 7 dage efter betalingen.
 
 Test: `qa_afhentning_bekraeft.py` (med filen) og `qa_afhentning_bekraeft.py uden`.
 
+## Udbetalingskonti ved skift til rigtige Stripe-nøgler (0043)
+
+En sælger, der har tilknyttet udbetaling med Stripes testnøgler, har en testkonto, som ikke findes med de rigtige nøgler. `payout_accounts.livemode` husker, hvilket miljø kontoen hører til (`lib/payouts.ts`). Kører siden i det andet miljø, sættes kontoen til "ikke klar", sælgeren tilknytter udbetaling igen og får en ny konto, og penge fra afsluttede handler venter imens. Kør `0043_udbetalingskonti.sql`, mens siden stadig bruger testnøglerne.
+
 ## Rettelser efter gennemgangen (0042)
 
 **Kør `0042_rettelser.sql` i Supabase → SQL Editor.** Filen retter fem af punkterne fra gennemgangen 27. november 2026.

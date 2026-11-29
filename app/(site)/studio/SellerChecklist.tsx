@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { retireForeignAccounts } from "@/lib/payouts";
 import { hasShipmondo } from "@/lib/shipmondo";
 import { getStripe } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -24,6 +25,8 @@ export default async function SellerChecklist({
 }) {
   const payouts = Boolean(getStripe() && createAdminClient());
   const labels = payouts && hasShipmondo();
+  const adminForPayouts = payouts ? createAdminClient() : null;
+  if (adminForPayouts) await retireForeignAccounts(adminForPayouts);
   const [acctQ, addrQ] = await Promise.all([
     payouts ? supabase.from("payout_accounts").select("payouts_enabled").eq("user_id", uid).maybeSingle() : Promise.resolve({ data: null }),
     labels ? supabase.from("seller_addresses").select("user_id").eq("user_id", uid).maybeSingle() : Promise.resolve({ data: null }),

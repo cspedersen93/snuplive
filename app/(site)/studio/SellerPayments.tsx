@@ -9,6 +9,7 @@ import { ISSUE_REASONS, isIssueReason } from "@/lib/issues";
 import { clock, dayLabel, kr } from "@/lib/format";
 import { fetchPickupMarks } from "@/lib/pickup";
 import { DELIVERED_COMPLETE_DAYS, DELIVERY, RESERVATION_DAYS, sellerPayout, PARCELS } from "@/lib/pricing";
+import { retireForeignAccounts } from "@/lib/payouts";
 import { hasShipmondo, shipmondoSandbox } from "@/lib/shipmondo";
 import { getStripe, stripeTestMode } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -110,6 +111,10 @@ export default async function SellerPayments({ uid, search, displayName }: { uid
   const labels = ready && hasShipmondo();
   // Testlabels (Shipmondos sandbox) bliver aldrig scannet. Kun dér kan sælgeren selv markere pakken som afleveret.
   const testLabels = labels && shipmondoSandbox();
+
+  // Testkonti hos Stripe gælder ikke med de rigtige nøgler (0043): de vises som "ikke tilknyttet".
+  const adminForPayouts = createAdminClient();
+  if (adminForPayouts) await retireForeignAccounts(adminForPayouts);
 
   const [acctQ, ordersQ, resQ, addrQ] = await Promise.all([
     supabase.from("payout_accounts").select("payouts_enabled,details_submitted").eq("user_id", uid).maybeSingle(),

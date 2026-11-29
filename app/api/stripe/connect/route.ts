@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { accountGone, createSellerAccount, foreignAccount, payoutRow, savePayoutAccount } from "@/lib/payouts";
 import { getStripe } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient, getUserInfo } from "@/lib/supabase/server";
@@ -19,39 +20,30 @@ export async function GET(req: Request) {
   const { data: profile } = await supabase.from("profiles").select("is_seller").eq("id", user.id).maybeSingle();
   if (!profile?.is_seller) return back("ikke-saelger");
 
-  let { data: acct } = await admin.from("payout_accounts").select("stripe_account_id").eq("user_id", user.id).maybeSingle();
   try {
-    if (!acct) {
-      const created = await stripe.accounts.create(
-        {
-          country: "DK",
-          email: user.email ?? undefined,
-          business_type: "individual",
-          controller: {
-            stripe_dashboard: { type: "express" },
-            fees: { payer: "application" },
-            losses: { payments: "application" },
-            requirement_collection: "stripe",
-          },
-          capabilities: { transfers: { requested: true } },
-          business_profile: {
-            mcc: "5931",
-            product_description: "Salg af brugte varer i live-shows på Relived",
-          },
-          metadata: { snuplive_user: user.id },
-        },
-        { idempotencyKey: `account-${user.id}` },
-      );
-      await admin.from("payout_accounts").upsert({ user_id: user.id, stripe_account_id: created.id });
-      acct = { stripe_account_id: created.id };
+    let acct = await payoutRow(admin, user.id);
+    // En konto fra Stripes andet miljø (testkonto, når siden kører med rigtige nøgler) kan ikke bruges: lav en ny.
+    if (acct && foreignAccount(acct)) acct = null;
+    const link = async (account: string) =>
+      stripe.accountLinks.create({
+        account,
+        type: "account_onboarding",
+        refresh_url: `${origin}/api/stripe/connect`,
+        return_url: `${origin}/api/stripe/connect/retur`,
+      });
+    const fresh = async () => {
+      const created = await createSellerAccount(stripe, user);
+      await savePayoutAccount(admin, user.id, created.id);
+      return created.id;
+    };
+    if (!acct) return NextResponse.redirect((await link(await fresh())).url, 303);
+    try {
+      return NextResponse.redirect((await link(acct.stripe_account_id)).url, 303);
+    } catch (e) {
+      // Uden 0043 kender siden ikke kontoens miljø. Siger Stripe, at kontoen ikke findes, er det en testkonto.
+      if (!accountGone(e)) throw e;
+      return NextResponse.redirect((await link(await fresh())).url, 303);
     }
-    const link = await stripe.accountLinks.create({
-      account: acct.stripe_account_id as string,
-      type: "account_onboarding",
-      refresh_url: `${origin}/api/stripe/connect`,
-      return_url: `${origin}/api/stripe/connect/retur`,
-    });
-    return NextResponse.redirect(link.url, 303);
   } catch (e) {
     console.error("[snuplive] connect fejlede", e);
     return back("fejl");

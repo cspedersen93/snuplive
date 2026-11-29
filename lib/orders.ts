@@ -18,6 +18,7 @@ import {
   RESERVATION_DAYS,
   sellerPayout,
 } from "@/lib/pricing";
+import { foreignAccount, payoutRow, retireForeignAccounts } from "@/lib/payouts";
 import { cancelLabel, createLabel, ensureTrackingWebhook, hasShipmondo, shipmondoSandbox } from "@/lib/shipmondo";
 import { ore } from "@/lib/stripe";
 import type { AdminClient } from "@/lib/supabase/admin";
@@ -197,12 +198,9 @@ export async function releaseOrder(admin: AdminClient, stripe: Stripe, orderId: 
   const { data: order } = await admin.from("orders").select(ORDER_COLS).eq("id", orderId).maybeSingle<OrderRow>();
   if (!order || order.status !== "completed" || order.transfer_status === "done") return order?.transfer_status ?? "none";
 
-  const { data: acct } = await admin
-    .from("payout_accounts")
-    .select("stripe_account_id,payouts_enabled")
-    .eq("user_id", order.seller_id)
-    .maybeSingle();
-  if (!acct?.payouts_enabled) {
+  // En konto fra Stripes andet miljø (0043) kan ikke få penge: ordren venter, til sælgeren har tilknyttet en ny.
+  const acct = await payoutRow(admin, order.seller_id);
+  if (!acct?.payouts_enabled || foreignAccount(acct)) {
     await admin.from("orders").update({ transfer_status: "pending" }).eq("id", order.id);
     return "pending";
   }
@@ -378,6 +376,7 @@ export async function syncPayoutAccount(admin: AdminClient, stripe: Stripe, acco
 export async function dailyMaintenance(admin: AdminClient, stripe: Stripe) {
   const days = (n: number) => new Date(Date.now() - n * 864e5).toISOString();
   const result = { completed: 0, transfers: 0, expired: 0, cancelledCheckouts: 0, pickupReminders: 0, pickupFlagged: 0, scanFlagged: 0 };
+  await retireForeignAccounts(admin);
 
   // Ordrer med et åbent problem venter, til sagen er afgjort.
   const { data: shipped } = await admin
