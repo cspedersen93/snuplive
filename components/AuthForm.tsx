@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import Captcha, { type CaptchaHandle } from "@/components/Captcha";
 import { hasSupabase } from "@/lib/env";
 import { getSupabase } from "@/lib/supabase/client";
 import { errorText } from "@/lib/toast";
@@ -15,6 +16,7 @@ export default function AuthForm({ cta = "Send login-link" }: { cta?: string }) 
   // Kun adresser her på siden. "/\\side.dk" læser browseren som "//side.dk", altså et andet websted.
   const next = rawNext.startsWith("/") && !rawNext.startsWith("//") && !rawNext.includes("\\") ? rawNext : "/konto";
   const [email, setEmail] = useState("");
+  const captcha = useRef<CaptchaHandle>(null);
   const [code, setCode] = useState("");
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -27,16 +29,27 @@ export default function AuthForm({ cta = "Send login-link" }: { cta?: string }) 
     if (!hasSupabase) return setErr("Login er ikke sat op endnu.");
     setBusy(true);
     setErr(null);
+    // Tjek mod robotter (components/Captcha.tsx). Uden nøgle er svaret tomt, og Supabase spørger ikke efter det.
+    const captchaToken = (await captcha.current?.token()) ?? undefined;
     const { error } = await getSupabase().auth.signInWithOtp({
       email: addr,
       options: {
         shouldCreateUser: true,
         emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`,
+        ...(captchaToken ? { captchaToken } : {}),
       },
     });
+    // Et svar kan kun bruges én gang, så der hentes et nyt til næste forsøg.
+    captcha.current?.reset();
     setBusy(false);
     if (error) {
-      setErr(/rate limit|seconds/i.test(error.message) ? "Vent et øjeblik, før du beder om en ny mail." : errorText(error));
+      setErr(
+        /captcha/i.test(error.message)
+          ? "Vi kunne ikke tjekke, at du ikke er en robot. Hent siden igen, og prøv en gang til."
+          : /rate limit|seconds/i.test(error.message)
+            ? "Vent et øjeblik, før du beder om en ny mail."
+            : errorText(error),
+      );
       return;
     }
     setEmail(addr);
@@ -99,6 +112,7 @@ export default function AuthForm({ cta = "Send login-link" }: { cta?: string }) 
           aria-invalid={Boolean(err)}
         />
       </div>
+      <Captcha ref={captcha} />
       {err ? <p className="err" role="alert">{err}</p> : null}
       <button className="btn btn-red btn-block" type="submit" disabled={busy}>
         {busy ? "Sender …" : cta}

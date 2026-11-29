@@ -103,6 +103,10 @@ export default function Cookies() {
           det fra under Min konto eller i browseren.
         </li>
         <li>
+          <b>Tjek mod robotter:</b> når du beder om en login-mail, tjekker Cloudflare Turnstile, at du ikke er en robot. Det sker
+          uden cookies. Cloudflare får din IP-adresse og oplysninger om din browser og enhed og må kun bruge dem til tjekket.
+        </li>
+        <li>
           <b>Skrifttyper og billeder</b> kommer fra vores egen server.
         </li>
         <li>

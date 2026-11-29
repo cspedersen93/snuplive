@@ -60,7 +60,7 @@ export default function Privatliv() {
       <h2>Hvem hjælper os?</h2>
       <p>
         Vi bruger databehandlere til drift: Supabase (database og login), LiveKit (video), Vercel (hosting og statistik over besøg), Stripe (betaling og
-        udbetaling), Shipmondo (fragtlabels og sporing), Resend (mails), Idura (MitID) og Anthropic (valg af billedet af varerne). De må kun bruge oplysningerne til at hjælpe os.
+        udbetaling), Shipmondo (fragtlabels og sporing), Resend (mails), Idura (MitID), Cloudflare (tjek mod robotter ved login) og Anthropic (valg af billedet af varerne). De må kun bruge oplysningerne til at hjælpe os.
         Har du sagt ja til måling af annoncer, får Google Ireland Limited også oplysninger om dit besøg. Google kan bruge dem
         til sine egne formål, og de kan blive behandlet i USA.
       </p>

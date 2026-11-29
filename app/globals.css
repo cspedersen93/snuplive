@@ -2544,3 +2544,7 @@ a.feed-live-cta:hover{text-decoration:underline;text-underline-offset:3px}
 .cookie-ask-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .cookie-ask-btns .btn{min-height:44px;min-width:0}
 .ad-choice{display:grid;gap:10px;margin:6px 0 4px}
+
+/* ── Tjek mod robotter på login (Cloudflare Turnstile). Feltet fylder kun, når Cloudflare viser det. ── */
+.captcha:empty{display:none}
+.captcha{min-height:0}
