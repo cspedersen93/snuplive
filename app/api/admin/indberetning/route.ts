@@ -6,10 +6,7 @@ import { createClient, getUserInfo } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
-const cell = (v: unknown) => {
-  const s = v == null ? "" : String(v);
-  return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-};
+import { csvCell as cell } from "@/lib/csv";
 
 /** Listen til Skattestyrelsen som CSV (semikolon, så den åbner rigtigt i dansk Excel). ?aar=2026&alle=1 */
 export async function GET(req: Request) {

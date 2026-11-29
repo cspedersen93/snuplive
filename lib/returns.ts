@@ -285,7 +285,7 @@ export async function coverOrder(admin: AdminClient, stripe: Stripe, orderId: st
     if (error) throw error;
     await admin.from("sales").update({ status: "done" }).eq("order_id", orderId).in("status", ["paid", "shipped"]);
   }
-  await releaseOrder(admin, stripe, orderId);
+  await releaseOrder(admin, stripe, orderId, { quiet: true });
 
   await stripe.refunds.create(
     { payment_intent: order.stripe_payment_intent as string, amount: ore(order.total_amount as number), metadata: { order_id: orderId, cover: "1" } },

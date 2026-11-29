@@ -5,7 +5,7 @@ import { kr } from "@/lib/format";
 import { ISSUE_REASONS, type IssueReason } from "@/lib/issues";
 import { enforceFeeFreeCap, FEE_FREE_CAP } from "@/lib/feeFree";
 import { adminEmails, sendMail } from "@/lib/mail";
-import { mailIssueDecided, mailOrdersPaid, mailPickupFlag, mailPickupReminder, mailScanMissing } from "@/lib/orderMails";
+import { mailIssueDecided, mailOrdersPaid, mailPayout, mailPickupFlag, mailPickupReminder, mailScanMissing } from "@/lib/orderMails";
 import { pickupMarks, pickupReady } from "@/lib/pickup";
 import {
   AUTO_COMPLETE_DAYS,
@@ -194,7 +194,8 @@ export async function cancelCheckout(admin: AdminClient, checkoutId: string) {
  * Send pengene videre til sælgeren (hvis sælgeren har tilknyttet udbetaling): tingene, og fragten
  * hvis sælgeren selv har sendt pakken. Er pakken sendt med Reliveds label, har fragten betalt labelen.
  */
-export async function releaseOrder(admin: AdminClient, stripe: Stripe, orderId: string) {
+/** `quiet`: sælgeren får allerede en mail om afgørelsen (sag eller Relived har afsluttet ordren), så udbetalingsmailen springes over. */
+export async function releaseOrder(admin: AdminClient, stripe: Stripe, orderId: string, opts: { quiet?: boolean } = {}) {
   const { data: order } = await admin.from("orders").select(ORDER_COLS).eq("id", orderId).maybeSingle<OrderRow>();
   if (!order || order.status !== "completed" || order.transfer_status === "done") return order?.transfer_status ?? "none";
 
@@ -230,7 +231,9 @@ export async function releaseOrder(admin: AdminClient, stripe: Stripe, orderId: 
       },
       { idempotencyKey: `transfer-${order.id}` },
     );
-    await admin.from("orders").update({ stripe_transfer: transfer.id, transfer_status: "done" }).eq("id", order.id);
+    const { data: first } = await admin.from("orders").update({ stripe_transfer: transfer.id, transfer_status: "done" }).eq("id", order.id).neq("transfer_status", "done").select("id");
+    // Kun første gang overførslen bliver registreret, får sælgeren mailen.
+    if (first?.length && !opts.quiet) await mailPayout(admin, order.id, gross - debt, debt);
     return "done";
   } catch (e) {
     console.error("[snuplive] overførsel fejlede", order.id, e);
@@ -274,7 +277,7 @@ export async function completeOrder(
   if (!data?.length) return false;
   await admin.from("sales").update({ status: "done" }).eq("order_id", orderId).in("status", ["paid", "shipped"]);
   if (order.issue_open) await resolveIssues(admin, orderId, opts.byAdmin ? "released" : "buyer_confirmed");
-  await releaseOrder(admin, stripe, orderId);
+  await releaseOrder(admin, stripe, orderId, { quiet: Boolean(opts.byAdmin) });
   return true;
 }
 

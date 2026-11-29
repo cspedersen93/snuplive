@@ -6,10 +6,7 @@ import { isWaitlistRole, WAITLIST_ROLES } from "@/lib/waitlist";
 
 export const dynamic = "force-dynamic";
 
-const cell = (v: unknown) => {
-  const s = v == null ? "" : String(v);
-  return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-};
+import { csvCell as cell } from "@/lib/csv";
 
 /** Ventelisten som CSV (semikolon, til dansk Excel). Kun bekræftede, eller ?alle=1. */
 export async function GET(req: Request) {

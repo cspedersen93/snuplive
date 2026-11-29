@@ -1,4 +1,4 @@
-import { mailAuctionWins, mailPayReminders } from "@/lib/orderMails";
+import { mailAuctionWins, mailPayReminders, mailShippedMissing } from "@/lib/orderMails";
 import { fail, json } from "@/lib/api";
 import { adminEmails, sendMail } from "@/lib/mail";
 import { SITE_URL, unquoteEnv } from "@/lib/env";
@@ -55,6 +55,9 @@ export async function GET(req: Request) {
   // Køb, der ikke er betalt: én samlet påmindelse til køberen.
   const payReminders = await step("påmindelser om betaling", () => mailPayReminders(admin), 0);
 
+  // Sendte pakker, hvor køberen ikke har fået mailen om det endnu (0047_sendt_mail.sql).
+  const shippedMails = await step("mail om sendte pakker", () => mailShippedMissing(admin), 0);
+
   // Udbetalinger, der er fejlet hos Stripe, skal Relived også kende til.
   const failedTransfers = await step(
     "tjek af fejlede udbetalinger",
@@ -108,6 +111,7 @@ export async function GET(req: Request) {
       offersExpired,
       auctionMails,
       payReminders,
+      shippedMails,
       failedTransfers: failedTransfers.length,
       errors,
     },

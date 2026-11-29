@@ -19,7 +19,9 @@ export function ShipForm({ orderId }: { orderId: string }) {
     const { error } = await getSupabase().rpc("mark_shipped", { p_order: orderId, p_carrier: carrier, p_tracking: tracking });
     setBusy(false);
     if (error) return toast(errorText(error));
-    toast("Pakken er markeret som sendt. Køberen kan nu bekræfte modtagelsen.");
+    // Køberen får en mail om, at pakken er sendt. Fejler kaldet, sender det daglige job mailen.
+    void fetch(`/api/orders/${orderId}/sendt`, { method: "POST" }).catch(() => {});
+    toast("Pakken er markeret som sendt. Køberen får besked og kan bekræfte modtagelsen.");
     router.refresh();
   }
   return (

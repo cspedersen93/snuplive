@@ -361,9 +361,91 @@ export async function mailPickupReminder(admin: AdminClient, orderId: string, do
  * En pakke med Reliveds label er ikke scannet af fragtfirmaet flere dage efter, at labelen blev lavet
  * (0042_rettelser.sql). Sælgeren får en mail, og Relived får besked og afgør ordren under Sager.
  */
+/**
+ * Pakken er sendt (sælgeren har selv sendt den, eller fragtfirmaet har scannet den): køberen får én mail.
+ * Kolonnen orders.shipped_mail_at (0047) husker, at mailen er sendt. Uden kolonnen sendes der ingenting.
+ * `sellerId` bruges, når sælgeren selv beder om mailen, så man kun kan udløse den for sine egne ordrer.
+ */
+export async function mailShipped(admin: AdminClient, orderId: string, sellerId?: string) {
+  try {
+    let q = admin.from("orders").update({ shipped_mail_at: new Date().toISOString() }).eq("id", orderId).eq("status", "shipped").eq("delivery", "ship").is("shipped_mail_at", null);
+    if (sellerId) q = q.eq("seller_id", sellerId);
+    const { data: mine, error } = await q.select("id,carrier,tracking");
+    if (error || !mine?.length) return false;
+    const row = mine[0] as { carrier: string | null; tracking: string | null };
+    const [o] = await fetchOrders(admin, [orderId]);
+    if (!o) return false;
+    const to = await emailOf(admin, o.buyer_id);
+    if (!to) return false;
+    const carrier = isCarrier(o.sp_carrier) ? CARRIERS[o.sp_carrier].name : row.carrier;
+    await sendMail({
+      to: [to],
+      replyTo: adminEmails(),
+      subject: `Din pakke fra ${at(o.seller?.handle, "sælgeren")} er sendt`,
+      text: [
+        "Hej",
+        "",
+        `${at(o.seller?.handle, "Sælgeren")} har sendt din pakke${carrier ? ` med ${carrier}` : ""}:`,
+        "",
+        ...itemLines(o),
+        "",
+        ...(row.tracking ? [`Sporingsnummer: ${row.tracking}`, ""] : []),
+        `Når du har fået pakken, bekræfter du det under Mine køb. Er der noget galt, så meld det samme sted ("Er der et problem med ordren?"), så holder vi pengene tilbage. Hører vi ikke fra dig, afsluttes handlen efter ${AUTO_COMPLETE_DAYS} dage, og sælgeren får pengene.`,
+        `${SITE_URL}/kurv`,
+        ...SIGN,
+      ].join("\n"),
+    });
+    return true;
+  } catch (e) {
+    console.error("[relived] mail om sendt pakke fejlede", orderId, e);
+    return false;
+  }
+}
+
+/** Sendte pakker, hvor køberen ikke har fået mailen endnu (fx fordi fragtfirmaets scanning satte ordren til sendt). */
+export async function mailShippedMissing(admin: AdminClient) {
+  const since = new Date(Date.now() - 3 * 864e5).toISOString();
+  const { data, error } = await admin.from("orders").select("id").eq("status", "shipped").eq("delivery", "ship").is("shipped_mail_at", null).gte("shipped_at", since).limit(100);
+  if (error) return 0; // 0047 er ikke kørt endnu
+  let sent = 0;
+  for (const o of (data ?? []) as { id: string }[]) if (await mailShipped(admin, o.id)) sent++;
+  return sent;
+}
+
+/** Pengene for en afsluttet handel er sendt til sælgerens konto hos Stripe: sælgeren får en mail. */
+export async function mailPayout(admin: AdminClient, orderId: string, amount: number, debt: number) {
+  try {
+    const [o] = await fetchOrders(admin, [orderId]);
+    if (!o) return;
+    const to = await emailOf(admin, o.seller_id);
+    if (!to) return;
+    await sendMail({
+      to: [to],
+      replyTo: adminEmails(),
+      subject: `${kr(amount)} er på vej til dig fra handlen med ${at(o.buyer?.handle, "køberen")}`,
+      text: [
+        "Hej",
+        "",
+        `Handlen med ${at(o.buyer?.handle, "køberen")} er afsluttet, og vi har sendt ${kr(amount)} til din udbetalingskonto:`,
+        "",
+        ...itemLines(o),
+        "",
+        ...(debt > 0 ? [`Vi har trukket ${kr(debt)} fra for returfragt fra en tidligere sag.`, ""] : []),
+        "Stripe sender pengene videre til din bankkonto ved næste udbetaling. Du kan følge den i dit studie under Udbetaling.",
+        `${SITE_URL}/studio`,
+        ...SIGN,
+      ].join("\n"),
+    });
+  } catch (e) {
+    console.error("[relived] mail om udbetaling fejlede", orderId, e);
+  }
+}
+
 /** Sælgeren har afleveret pakken og lagt et billede af den op: køberen får besked (0044_afleveret_billede.sql). */
 export async function mailHandedIn(admin: AdminClient, orderId: string) {
   try {
+    // Stemples som sendt-mail (0047), så det daglige job ikke sender en mail mere. Uden kolonnen sker der ingenting.
+    await admin.from("orders").update({ shipped_mail_at: new Date().toISOString() }).eq("id", orderId).is("shipped_mail_at", null);
     const [o] = await fetchOrders(admin, [orderId]);
     if (!o) return;
     const to = await emailOf(admin, o.buyer_id);
