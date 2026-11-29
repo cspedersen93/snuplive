@@ -2538,3 +2538,9 @@ a.feed-live-cta:hover{text-decoration:underline;text-underline-offset:3px}
 .handin-photos{display:flex;gap:10px;flex-wrap:wrap}
 .handin-photos figure{margin:0;display:grid;gap:6px;justify-items:start}
 .handin-photos img{width:112px;height:112px;object-fit:cover;border-radius:12px;border:1px solid var(--line)}
+
+/* ── Cookiebeskeden spørger om lov til måling af annoncer: ja og nej er lige store ── */
+.cookie-ask{flex-direction:column;align-items:stretch;gap:12px;padding:16px 18px}
+.cookie-ask-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cookie-ask-btns .btn{min-height:44px;min-width:0}
+.ad-choice{display:grid;gap:10px;margin:6px 0 4px}

@@ -1,9 +1,11 @@
 // Alle cookies og alt, Relived gemmer i browseren. Siden /cookies viser listen, og "Glem mine valg" sletter browserlagringen.
 // Lægger I en ny cookie eller en ny nøgle i browseren ind i koden, så skriv den på listen her.
 //
-// Alt her er nødvendigt for, at siden virker, eller husker et valg, du selv har truffet. Derfor skal der ikke spørges om lov
-// (cookiebekendtgørelsen § 4, stk. 2), men vi fortæller om det. Kommer der statistik eller annoncer (fx en Meta-pixel), skal
-// beskeden laves om, så man kan sige ja eller nej først.
+// COOKIES og LOCAL er nødvendige for, at siden virker, eller husker et valg, du selv har truffet. Derfor skal der ikke
+// spørges om lov til dem (cookiebekendtgørelsen § 4, stk. 2), men vi fortæller om dem.
+// AD_COOKIES er Googles cookies til måling af annoncer. De sættes kun, når den besøgende har sagt ja i beskeden
+// (components/CookieNotice.tsx). Kommer der flere slags (fx en Meta-pixel eller Google Analytics), skal de på listen,
+// og beskeden og siderne /cookies og /privatliv skal rettes først.
 
 export interface StoredThing {
   name: string;
@@ -37,6 +39,7 @@ export const COOKIES: StoredThing[] = [
 /** Gemt i din browser (localStorage). Det bliver på din enhed og sendes ikke til os. */
 export const LOCAL: StoredThing[] = [
   { name: "relived-cookie-info", what: "At du har set beskeden om cookies, så den ikke kommer igen.", how_long: "Til du sletter den", who: "Relived" },
+  { name: "relived-annoncer", what: "Dit svar på, om Google må måle vores annoncer (ja eller nej), så vi ikke spørger igen.", how_long: "Til du sletter den eller ændrer dit svar", who: "Relived" },
   { name: "snuplive:pakkeshop", what: "Den pakkeshop, du valgte sidst, så du ikke skal vælge den igen.", how_long: "Til du sletter den", who: "Relived" },
   { name: "snup-support", what: "At du har en åben samtale med support, så du kan se, når vi har svaret.", how_long: "Til samtalen er slut", who: "Relived" },
   { name: "relived-push-nej", what: "At du har sagt nej tak til besked på telefonen, så vi ikke spørger igen.", how_long: "Til du sletter den", who: "Relived" },
@@ -64,6 +67,38 @@ export const APP_BANNER_KEY = "relived-app-banner";
 export const TOUR_KEYS = { host: "relived-rundvisning", guest: "relived-rundvisning-gaest" } as const;
 
 export const COOKIE_NOTICE_KEY = "relived-cookie-info";
+
+/** Den besøgendes svar på, om Google må måle annoncer: "ja" eller "nej". Intet svar = der er ikke spurgt endnu. */
+export const AD_CONSENT_KEY = "relived-annoncer";
+/** Sendes i browseren, når svaret ændres, så tagget kan indlæses uden at hente siden igen. */
+export const AD_CONSENT_EVENT = "relived:annoncer";
+/** Reliveds container hos Google Tag Manager. Den er ikke hemmelig (den står i sidens kode hos alle, der siger ja). */
+export const GOOGLE_TAG_ID = "GTM-KD7Q23D9";
+
+export function adConsent(): "ja" | "nej" | null {
+  try {
+    const v = localStorage.getItem(AD_CONSENT_KEY);
+    return v === "ja" || v === "nej" ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Cookies, Google sætter, når du har sagt ja til måling af annoncer. */
+export const AD_COOKIES: StoredThing[] = [
+  {
+    name: "_gcl_au",
+    what: "Bruges af Google Ads til at se, om et besøg på Relived fører til, at nogen opretter sig eller handler.",
+    how_long: "90 dage",
+    who: "Google",
+  },
+  {
+    name: "_gcl_aw",
+    what: "Sættes, når du kommer fra en af vores annoncer på Google, så vi kan se, hvilken annonce der virkede.",
+    how_long: "90 dage",
+    who: "Google",
+  },
+];
 
 /** Nøglerne, "Glem mine valg" sletter (ikke login og ikke en åben supportsamtale). */
 export const FORGETTABLE = [

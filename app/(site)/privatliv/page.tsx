@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 
 export default function Privatliv() {
   return (
-    <LegalPage title="Privatlivspolitik" crumb="Privatlivspolitik" updated="13. november 2026">
+    <LegalPage title="Privatlivspolitik" crumb="Privatlivspolitik" updated="29. november 2026">
       <p className="lede">Her kan du læse, hvilke oplysninger Relived gemmer om dig, og hvad vi bruger dem til.</p>
 
       <h2>Hvem er ansvarlig?</h2>
@@ -61,13 +61,16 @@ export default function Privatliv() {
       <p>
         Vi bruger databehandlere til drift: Supabase (database og login), LiveKit (video), Vercel (hosting og statistik over besøg), Stripe (betaling og
         udbetaling), Shipmondo (fragtlabels og sporing), Resend (mails), Idura (MitID) og Anthropic (valg af billedet af varerne). De må kun bruge oplysningerne til at hjælpe os.
+        Har du sagt ja til måling af annoncer, får Google Ireland Limited også oplysninger om dit besøg. Google kan bruge dem
+        til sine egne formål, og de kan blive behandlet i USA.
       </p>
 
       <h2>Cookies</h2>
       <p>
-        Vi bruger kun de cookies, der er nødvendige for, at du kan være logget ind, betale og fortsætte en samtale i supportchatten.
-        Har du skrevet til os, husker din browser det, så du kan se, når vi har svaret. Vi bruger ikke cookies til reklame eller
-        sporing, og vores skrifttyper hentes fra vores egen server. Besøg tælles uden cookies med Vercel Web Analytics, så vi
+        Vi bruger de cookies, der er nødvendige for, at du kan være logget ind, betale og fortsætte en samtale i supportchatten.
+        Har du skrevet til os, husker din browser det, så du kan se, når vi har svaret. Cookies til måling af vores annoncer
+        på Google bruger vi kun, hvis du har sagt ja, og du kan altid trække dit ja tilbage på siden om cookies. Vores
+        skrifttyper hentes fra vores egen server. Besøg tælles uden cookies med Vercel Web Analytics, så vi
         kan se, hvilke sider der bliver brugt, men ikke hvem du er. Se hele listen under{" "}
         <Link href="/cookies">cookies</Link>.
       </p>

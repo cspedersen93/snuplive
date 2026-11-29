@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import LegalPage from "@/components/LegalPage";
 import { COMPANY } from "@/lib/company";
-import { COOKIES, LOCAL, type StoredThing } from "@/lib/cookies";
+import { AD_COOKIES, COOKIES, LOCAL, type StoredThing } from "@/lib/cookies";
+import AdChoice from "./AdChoice";
 import ForgetChoices from "./ForgetChoices";
 import { og } from "@/lib/og";
 
 export const metadata: Metadata = {
-  title: "Cookies: kun det, der skal til",
-  description: "Relived bruger kun nødvendige cookies, så du kan logge ind, købe og sælge. Ingen cookies til reklame, statistik eller sporing. Se listen her.",
+  title: "Cookies: du bestemmer selv",
+  description: "Relived bruger nødvendige cookies, så du kan logge ind, købe og sælge. Googles cookies til måling af annoncer bruges kun, hvis du siger ja. Se listen her.",
   alternates: { canonical: "/cookies" },
   openGraph: og("/cookies"),
 };
@@ -43,18 +44,38 @@ function Table({ rows, caption }: { rows: StoredThing[]; caption: string }) {
 
 export default function Cookies() {
   return (
-    <LegalPage title="Cookies på Relived" crumb="Cookies" updated="31. oktober 2026">
+    <LegalPage title="Cookies på Relived" crumb="Cookies" updated="29. november 2026">
       <p className="lede">
-        Kort fortalt: Relived bruger kun de cookies, der skal til, for at du kan logge ind, købe og sælge. Vi bruger ingen cookies
-        til reklame, statistik eller sporing, og vi deler ikke noget med annoncører.
+        Kort fortalt: Relived bruger de cookies, der skal til, for at du kan logge ind, købe og sælge. Cookies til måling af vores
+        annoncer bruger vi kun, hvis du har sagt ja, og du kan altid ændre dit svar her på siden. Vi bruger ingen cookies til
+        statistik.
       </p>
 
-      <h2>Hvorfor bliver jeg ikke spurgt om lov?</h2>
+      <h2>Hvad bliver jeg spurgt om?</h2>
       <p>
         Cookies, der er nødvendige for, at siden virker, eller som husker et valg, du selv har truffet, må bruges uden samtykke.
-        Det står i cookiebekendtgørelsen. Vi skal fortælle dig, hvad vi gemmer, og det gør vi her. Begynder vi en dag at bruge
-        cookies til statistik eller reklame, spørger vi dig først, og du kan sige nej.
+        Det står i cookiebekendtgørelsen. Vi skal fortælle dig, hvad vi gemmer, og det gør vi her.
       </p>
+      <p>
+        Cookies til måling af annoncer må kun bruges, hvis du siger ja. Derfor spørger vi dig, første gang du besøger siden. Siger
+        du nej, eller svarer du ikke, henter vi ikke noget fra Google, og siden virker helt som ellers.
+      </p>
+
+      <h2 id="annoncer">Måling af annoncer (kun hvis du siger ja)</h2>
+      <p>
+        Vi annoncerer for Relived på Google. Har du sagt ja, henter din browser et lille program fra Google (Google Tag Manager
+        og Google Ads), som sætter cookies. Så kan vi se, om et besøg kom fra en af vores annoncer, og om annoncen fik nogen til at
+        oprette sig eller handle. Google får din IP-adresse, hvilken side du er på, og oplysninger om din browser og enhed, og
+        Google kan også bruge oplysningerne til sine egne formål. Det er Google Ireland Limited, der står for det, og oplysningerne
+        kan blive behandlet i USA. Se{" "}
+        <a href="https://policies.google.com/technologies/partner-sites" rel="noopener noreferrer" target="_blank">
+          hvordan Google bruger oplysninger fra sider, der bruger Googles tjenester
+        </a>
+        . Programmet bliver ikke hentet på sider med login, Min konto, Mine køb og studiet.
+      </p>
+      <Table rows={AD_COOKIES} caption="Googles cookies til måling af annoncer" />
+      <p>Her kan du se og ændre dit svar. Et nej sletter også Googles cookies fra relived.dk på denne enhed.</p>
+      <AdChoice />
 
       <h2>Hvilke cookies bruger vi?</h2>
       <Table rows={COOKIES} caption="Cookies på relived.dk" />
@@ -82,7 +103,7 @@ export default function Cookies() {
           det fra under Min konto eller i browseren.
         </li>
         <li>
-          <b>Skrifttyper og billeder</b> kommer fra vores egen server, så andre firmaer ikke kan se, at du er her.
+          <b>Skrifttyper og billeder</b> kommer fra vores egen server.
         </li>
         <li>
           <b>Statistik:</b> vi tæller besøg med Vercel Web Analytics. Det sker uden cookies, og der bliver ikke gemt noget i din
