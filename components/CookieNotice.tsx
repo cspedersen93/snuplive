@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { AD_CONSENT_EVENT, AD_CONSENT_KEY, adConsent, GOOGLE_TAG_ID } from "@/lib/cookies";
 
 // Sider med login, konto, køb, studie og backoffice får aldrig Googles tag (samme regel som statistikken over besøg).
-const PRIVATE = /^\/(auth|login|konto|kurv|admin|studio)(\/|$)/;
+const PRIVATE = /^\/(auth|login|opret|konto|kurv|admin|studio)(\/|$)/;
 
 declare global {
   interface Window {
@@ -65,7 +65,8 @@ export default function CookieNotice() {
   }, []);
 
   // Knappen "Hjælp" flyttes op over beskeden på telefonen, så de ikke ligger oven i hinanden.
-  const hidden = !canAsk || answer !== null || path === "/klip" || path === "/cookies";
+  // På siderne, hvor man opretter sig eller logger ind, må beskeden ikke ligge oven på formularen. Der bliver spurgt på næste side.
+  const hidden = !canAsk || answer !== null || path === "/klip" || path === "/cookies" || path === "/opret" || path === "/login";
   useEffect(() => {
     const root = document.documentElement;
     if (hidden || !box.current) {

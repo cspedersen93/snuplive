@@ -6,7 +6,7 @@ export default function AuthPage({ mode }: { mode: "login" | "opret" }) {
   const opret = mode === "opret";
   return (
     <div className="wrap auth">
-      <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+      <div className="auth-intro">
         <nav className="crumbs" aria-label="Brødkrummer">
           <Link href="/">Forside</Link>
           <span aria-hidden="true">/</span>
