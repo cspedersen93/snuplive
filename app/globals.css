@@ -2558,3 +2558,24 @@ a.feed-live-cta:hover{text-decoration:underline;text-underline-offset:3px}
   .auth-card{order:2}
   .auth-intro .ticks{order:3}
 }
+
+/* ── Åbningen (lib/opening.ts): bjælken øverst og de to kort på forsiden til de første sælgere og købere ── */
+.openbar{background:#16211B;border-bottom:1px solid rgba(185,217,198,.35);color:var(--text);font-size:.875rem;line-height:1.4}
+.openbar .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 14px;padding-block:8px}
+.openbar-chip{flex:none;font-family:var(--mono);font-size:.72rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--mint-ink);background:var(--mint);padding:4px 10px;border-radius:99px}
+.openbar a{color:inherit;text-underline-offset:3px}
+.openbar-long a{color:var(--mint)}
+.openbar-links{display:inline-flex;gap:14px;font-weight:600}
+.openbar-short{display:none}
+@media (max-width:760px){
+  .openbar{font-size:.8125rem}
+  .openbar .wrap{justify-content:flex-start;gap:6px 10px}
+  .openbar-long,.openbar-buyer{display:none}
+  .openbar-short{display:inline}
+}
+.open-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.open-card{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:18px;border-radius:18px;background:var(--bg-2);border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 10px 30px -18px rgba(0,0,0,.7)}
+.open-card p{color:var(--muted);font-size:.9375rem}
+.open-h{font-size:1.25rem;line-height:1.2;font-weight:700}
+.open-card .btn{min-height:44px;margin-top:auto}
+@media (max-width:700px){.open-cards{grid-template-columns:1fr}.open-card .btn{align-self:stretch;justify-content:center}}

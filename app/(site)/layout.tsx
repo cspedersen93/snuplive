@@ -1,6 +1,7 @@
 import BetaBar from "@/components/BetaBar";
 import Footer from "@/components/Footer";
 import Header from "@/components/Header";
+import OpenBar from "@/components/OpenBar";
 import SearchAlertsSweep from "@/components/SearchAlertsSweep";
 import AppShell from "@/components/shell/AppShell";
 import ShellProvider from "@/components/shell/ShellContext";
@@ -18,6 +19,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
   return (
     <ShellProvider>
       <BetaBar />
+      <OpenBar />
       <AppShell launched={launched()}>
         <Header />
         <main id="indhold">{children}</main>

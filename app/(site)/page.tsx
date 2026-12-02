@@ -13,6 +13,7 @@ import RailMine from "@/components/feed/RailMine";
 import { IconPlay } from "@/components/Icons";
 import ItemCard from "@/components/ItemCard";
 import NewsletterForm from "@/components/NewsletterForm";
+import OpenCards from "@/components/OpenCards";
 import RemindButton from "@/components/RemindButton";
 import FreeNote from "@/components/FreeNote";
 import ReuseCounter from "@/components/ReuseCounter";
@@ -20,6 +21,7 @@ import type { FeedItem, ShowWithSeller } from "@/lib/types";
 import { campaignFlags } from "@/lib/campaignFlags";
 import { campaignState } from "@/lib/campaigns";
 import { inBeta, launched } from "@/lib/launch";
+import { opening } from "@/lib/opening";
 import { SITE_URL } from "@/lib/env";
 import { clock, dayLabel } from "@/lib/format";
 import { itemImage, showImage } from "@/lib/images";
@@ -46,13 +48,14 @@ export const metadata: Metadata = {
 };
 
 export default async function Forside() {
-  const [{ live, upcoming }, upcomingItems, auctions, forSale, flags, reused] = await Promise.all([
+  const [{ live, upcoming }, upcomingItems, auctions, forSale, flags, reused, open] = await Promise.all([
     fetchListing(12, 12),
     fetchFeed("upcoming", { limit: 20 }),
     fetchFeed("auctions", { limit: 12 }),
     fetchFeed("for_sale", { limit: 24 }),
     campaignFlags(),
     reusedCount(),
+    opening(),
   ]);
   // Varer på budsalg har deres egen række, så de ikke står to gange.
   const soon = upcomingItems.filter((it) => it.sale_type !== "auction");
@@ -119,16 +122,27 @@ export default async function Forside() {
                 <span className="feed-live-go"> · Se med</span>
               </Link>
             ) : (
-              <span className="label brass feed-eyebrow">Lights. Camera. Relived.</span>
+              <span className="label brass feed-eyebrow">{open ? "Vi er åbne" : "Lights. Camera. Relived."}</span>
             )}
+            {/* Mens åbningen er i gang (lib/opening.ts), fortæller overskriften, at vi er åbne og søger de første. */}
             <h1 id="h-forside" className="h1 feed-h1">
-              Second hand, du kan se <em className="s">live</em>, før du køber
+              {open ? (
+                <>Danmarks nye <em className="s">live</em>-markedsplads for brugte varer er åben</>
+              ) : (
+                <>Second hand, du kan se <em className="s">live</em>, før du køber</>
+              )}
             </h1>
-            <p className="feed-lede">Brugt, som ny eller med prismærket på. Se varen på video, spørg sælgeren i chatten, og køb med ét tryk.</p>
+            <p className="feed-lede">
+              {open
+                ? "Se varen på video, spørg sælgeren i chatten, og køb med ét tryk. Vi er lige gået i luften og søger de første sælgere og købere."
+                : "Brugt, som ny eller med prismærket på. Se varen på video, spørg sælgeren i chatten, og køb med ét tryk."}
+            </p>
             <p className="feed-new"><a href="#saadan">Ny her? Se, hvordan det virker, i tre trin</a></p>
             <FreeNote />
             <ReuseCounter n={reused} />
           </div>
+
+          {open ? <OpenCards day={open.day} /> : null}
 
           <nav className="feed-tabs" aria-label="Vis">
             <Link href="/" aria-current="page">For dig</Link>
