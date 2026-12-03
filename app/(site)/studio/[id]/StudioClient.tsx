@@ -29,6 +29,7 @@ import { MAX_GUESTS, type Guest } from "@/lib/guests";
 import GuestsBox from "./GuestsBox";
 import StudioTour from "./StudioTour";
 import Reactions from "@/components/Reactions";
+import { FullscreenButton, useFullscreen } from "@/components/Fullscreen";
 import BigChat, { CHAT_SIZES, CHAT_SIZE_KEY, readChatSize, type ChatSize } from "@/components/BigChat";
 import { useWakeLock } from "@/components/useWakeLock";
 import { COUNTDOWN_MINUTES, countingDown, mmss } from "@/lib/countdown";
@@ -127,6 +128,7 @@ export default function StudioClient(props: Props) {
   useEffect(() => {
     setChatSize(readChatSize(window.matchMedia("(max-width: 820px)").matches ? "stor" : "fra"));
   }, []);
+  const fs = useFullscreen();
   function pickChatSize(next: ChatSize) {
     setChatSize(next);
     try {
@@ -151,6 +153,11 @@ export default function StudioClient(props: Props) {
 
   const live = show.status === "live";
   const ended = show.status === "ended";
+  // Fuld skærm findes kun, mens showet er live.
+  const exitFull = fs.exit;
+  useEffect(() => {
+    if (!live) exitFull();
+  }, [live, exitFull]);
   // Nedtælling til live (0034_nedtaelling.sql). Studiet går selv live, når tiden er gået.
   const counting = countingDown(show, now + offset);
   const countLeft = counting && show.countdown_to ? Date.parse(show.countdown_to) - (now + offset) : null;
@@ -763,7 +770,7 @@ export default function StudioClient(props: Props) {
               <span className="timer">{live ? elapsed(startedMs) : "00:00"}</span>
             </div>
           </div>
-          <div className="player" data-tour="player">
+          <div className={fs.full ? "player is-full" : "player"} data-tour="player">
             <div className="screen">
               {cameraOn && video ? (
                 <StudioVideo
@@ -935,6 +942,7 @@ export default function StudioClient(props: Props) {
                     <div className="v-rush" role="timer">{rushLeft > 0 ? <>Lynrunde <span>{rushLeft}</span></> : "Lynrunden er slut"}</div>
                   ) : null}
                   {!out ? <BigChat messages={messages} size={chatSize} /> : null}
+                  {live && !out ? <FullscreenButton full={fs.full} onClick={fs.toggle} /> : null}
                   <NowCard
                     swipe={isHost}
                     onNext={() => next && present(next.id)}

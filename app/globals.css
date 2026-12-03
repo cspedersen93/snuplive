@@ -2603,3 +2603,46 @@ a.feed-live-cta:hover{text-decoration:underline;text-underline-offset:3px}
 /* Log ud på telefon: kontomenuen skjuler knappen under 900 px, så den står nederst på Min konto. */
 .logout-m{display:none;margin-top:28px}
 @media (max-width:900px){.logout-m{display:block}}
+
+/* Chatten i videoen hos seerne (components/LiveChat.tsx): man kan rulle tilbage i den og skrive direkte i videoen.
+   Den ligger nederst til venstre, over kortet med varen og ved siden af hjerteknapperne. */
+.player .v-chat{left:4%;right:calc(4% + max(40px,10cqw) + 3cqw);bottom:calc(4.2% + 31cqw);height:auto;max-height:38%;z-index:6;gap:2cqw;overflow:visible;-webkit-mask-image:none;mask-image:none;pointer-events:none}
+.v-chat-log{flex:0 1 auto;min-height:0;display:flex;flex-direction:column;gap:1.8cqw;padding-top:7cqw;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-width:none;pointer-events:auto;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 7cqw);mask-image:linear-gradient(to bottom,transparent 0,#000 7cqw)}
+.v-chat-log::-webkit-scrollbar{display:none}
+.v-chat-log>:first-child{margin-top:auto}
+.v-chat-log:focus-visible{outline:2px solid rgba(255,255,255,.7);outline-offset:2px;border-radius:8px}
+.v-chat-log .msg{flex:none;overflow-wrap:anywhere}
+.v-chat-form{flex:none;display:flex;align-items:center;gap:1.6cqw;pointer-events:auto}
+.v-chat-form input{flex:1;min-width:0;height:max(40px,10cqw);padding:0 max(14px,3.6cqw);border-radius:99px;border:1px solid rgba(255,255,255,.22);background:rgba(0,0,0,.42);color:#fff;font:inherit;font-size:max(16px,3.4cqw);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.v-chat-form input::placeholder{color:rgba(255,255,255,.72)}
+.v-chat-form input:focus{outline:none;border-color:#fff;background:rgba(0,0,0,.6)}
+.v-chat-form button{flex:none;width:max(40px,10cqw);height:max(40px,10cqw);border-radius:50%;border:0;display:grid;place-items:center;padding:0;background:#fff;color:#0b0b0c;cursor:pointer}
+.v-chat-form button svg{width:50%;height:50%}
+.v-chat-form button:disabled{background:rgba(255,255,255,.22);color:rgba(255,255,255,.7);cursor:default}
+.v-chat-form button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.v-chat-login{flex:none;align-self:flex-start;display:inline-flex;align-items:center;height:max(40px,10cqw);padding:0 max(14px,3.6cqw);border-radius:99px;border:1px solid rgba(255,255,255,.22);background:rgba(0,0,0,.42);color:#fff;font-weight:600;font-size:max(14px,3.2cqw);text-decoration:none;pointer-events:auto;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.v-chat-new{flex:none;align-self:flex-start;border:0;border-radius:99px;padding:max(6px,1.4cqw) max(12px,3cqw);background:#fff;color:#0b0b0c;font:700 max(13px,3cqw)/1.2 var(--sans);cursor:pointer;pointer-events:auto;box-shadow:0 6px 18px -6px rgba(0,0,0,.7)}
+/* På telefon står chatten i videoen, mens showet er live, så boksen under videoen er skjult. */
+@media (max-width:820px){.show-side.chat-in-video .chatbox{display:none}}
+
+/* Sælgerens chat i videoen (components/BigChat.tsx) kan rulles med fingeren. */
+.bigchat{overflow:visible;-webkit-mask-image:none;mask-image:none;max-height:34%}
+.bigchat-log{flex:0 1 auto;min-height:0;max-width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:1.3cqw;padding-top:1.2em;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-width:none;pointer-events:auto;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 1.2em);mask-image:linear-gradient(to bottom,transparent 0,#000 1.2em)}
+.bigchat-log::-webkit-scrollbar{display:none}
+.bigchat-log>:first-child{margin-top:auto}
+.bigchat-log .bc{flex:none;overflow-wrap:anywhere}
+.bigchat.is-back .bc-old{opacity:1}
+.bigchat .v-chat-new{font-size:max(13px,.6em)}
+
+/* Fuld skærm for videoen (components/Fullscreen.tsx). */
+.v-full{position:absolute;top:5%;right:4.5%;z-index:8;width:max(40px,10cqw);height:max(40px,10cqw);border-radius:50%;display:grid;place-items:center;padding:0;border:1px solid rgba(255,255,255,.22);background:rgba(0,0,0,.42);color:#fff;cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);-webkit-tap-highlight-color:transparent}
+.v-full svg{width:50%;height:50%}
+.v-full:hover{background:rgba(0,0,0,.6)}
+.v-full:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.screen:has(.v-full) .v-top{right:calc(4.5% + max(40px,10cqw) + 2cqw)}
+html.lv-full{overflow:hidden}
+html.lv-full body .player.is-full{position:fixed;inset:0;z-index:88;display:flex;justify-content:center;width:100%;height:100vh;height:100dvh;max-width:none;max-height:none;min-height:0;margin:0;aspect-ratio:auto;border-radius:0;box-shadow:none;background:#000}
+html.lv-full body .player.is-full .screen{width:auto;height:100%;max-width:100%;aspect-ratio:9/16;border-radius:0}
+html.lv-full body .player.is-full .v-chat{display:flex}
+html.lv-full body .player.is-full .v-top{top:calc(max(5%,env(safe-area-inset-top,0px) + 8px))}
+html.lv-full body .player.is-full .v-full{top:calc(max(5%,env(safe-area-inset-top,0px) + 8px))}

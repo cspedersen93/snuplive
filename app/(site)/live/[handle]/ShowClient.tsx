@@ -8,6 +8,8 @@ import ReportButton from "@/components/ReportButton";
 import SellerFacts from "@/components/SellerFacts";
 import type { BundleTiers } from "@/lib/pricing";
 import Chat from "@/components/Chat";
+import LiveChat from "@/components/LiveChat";
+import { FullscreenButton, useFullscreen } from "@/components/Fullscreen";
 import { IconBox, IconShare, IconShieldCheck } from "@/components/Icons";
 import { ViewerVideo } from "@/components/LiveVideo";
 import FollowButton from "@/components/FollowButton";
@@ -29,10 +31,8 @@ import { track } from "@/lib/track";
 import type { CamLayout, Item, Message, Profile, SellerFactsData, Show } from "@/lib/types";
 import type { Guest } from "@/lib/guests";
 import type { Room } from "livekit-client";
-import { LevelChip } from "@/components/Level";
 import { countingDown, mmss } from "@/lib/countdown";
 import { WaitMusic } from "@/components/WaitMusic";
-import { useLevels } from "@/components/useLevels";
 import type { MemberLevel } from "@/lib/levels";
 
 interface Props {
@@ -109,6 +109,12 @@ export default function ShowClient(props: Props) {
   const [busy, setBusy] = useState(false);
 
   const live = show.status === "live";
+  // Fuld skærm findes kun, mens showet er live.
+  const fs = useFullscreen();
+  const exitFull = fs.exit;
+  useEffect(() => {
+    if (!live) exitFull();
+  }, [live, exitFull]);
   const current = items.find((i) => i.id === show.current_item_id) ?? null;
   const rushing = Boolean(current?.rush_ends_at || (current?.auction_ends_at && current.status === "live"));
   const hasCountdown = show.status === "planned" && Boolean(show.countdown_to);
@@ -348,8 +354,6 @@ export default function ShowClient(props: Props) {
   // Nedtælling til live (0034_nedtaelling.sql): stor nedtælling, og chatten er åben.
   const counting = countingDown(show, now + offset);
   const countLeft = counting && show.countdown_to ? Date.parse(show.countdown_to) - (now + offset) : null;
-  const chatLines = messages.slice(-5);
-  const levelOf = useLevels(chatLines.map((m) => (m.kind === "event" ? null : m.user_id)));
   const soldCount = items.filter((i) => i.status === "sold").length;
   const isMineItem = (it: Item) => mine.has(it.id) || Boolean(me && it.status === "sold" && it.high_bidder === me.id);
   const ended = show.status === "ended";
@@ -462,7 +466,7 @@ export default function ShowClient(props: Props) {
               </span>
             ) : null}
           </h1>
-          <div className="player">
+          <div className={fs.full ? "player is-full" : "player"}>
             <div className="screen">
               {live && video ? (
                 <ViewerVideo
@@ -544,27 +548,8 @@ export default function ShowClient(props: Props) {
 
               {live ? (
                 <>
-                  <div className="v-chat" aria-hidden="true">
-                    {chatLines.map((m) =>
-                      m.kind === "event" ? (
-                        <div key={m.id} className="msg event">{m.body}</div>
-                      ) : (
-                        <div key={m.id} className={`msg${m.from_seller ? " seller" : ""}`} style={{ ["--c" as string]: gradFor(m.handle) }}>
-                          <i />
-                          <div>
-                            <b>
-                              {m.handle}
-                              <LevelChip
-                                level={m.from_seller ? levelOf(m.user_id)?.seller_level : levelOf(m.user_id)?.buyer_level}
-                                role={m.from_seller ? "seller" : "buyer"}
-                              />
-                            </b>
-                            {m.body}
-                          </div>
-                        </div>
-                      ),
-                    )}
-                  </div>
+                  <FullscreenButton full={fs.full} onClick={fs.toggle} />
+                  <LiveChat showId={show.id} messages={messages} me={me} loginHref={loginHref} />
                   {current && sold && (isMine || leading) ? (
                     <div className="v-flag">{auction ? "Du vandt budsalget!" : "Du købte den!"}</div>
                   ) : current && sold && auction?.high_handle ? (
@@ -643,7 +628,7 @@ export default function ShowClient(props: Props) {
           ) : null}
         </div>
 
-        <aside className="show-side" aria-label="Chat">
+        <aside className={live ? "show-side chat-in-video" : "show-side"} aria-label="Chat">
           <Chat showId={show.id} messages={messages} me={me} live={live || counting} loginHref={loginHref} canModerate={Boolean(me && me.id === show.seller_id)} />
           <div style={{ display: "flex", gap: 8 }}>
             <Link className="btn btn-line btn-block" href="/kurv">Mine køb</Link>
