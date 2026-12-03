@@ -666,8 +666,7 @@ export default function StudioClient(props: Props) {
                         )}
                         {canRemove ? (
                           <span style={{ display: "flex", gap: 10 }}>
-                            {/* Varen kan ikke rettes, mens der bydes på den. */}
-                            <button className="linkbtn" type="button" disabled={bidRunning && it.id === current?.id} onClick={() => setEditing(it.id)} aria-label={`Ret ${it.name}`}>Ret</button>
+                            <button className="linkbtn" type="button" onClick={() => setEditing(it.id)} aria-label={`Ret ${it.name}`}>Ret</button>
                             <button className="linkbtn" type="button" onClick={() => removeItem(it.id)} aria-label={`Fjern ${it.name}`}>Fjern</button>
                           </span>
                         ) : ended && it.status === "unsold" && mine(it) ? (
