@@ -2599,3 +2599,7 @@ a.feed-live-cta:hover{text-decoration:underline;text-underline-offset:3px}
   .flea-days{gap:12px}
   .flea-days li{padding:16px}
 }
+
+/* Log ud på telefon: kontomenuen skjuler knappen under 900 px, så den står nederst på Min konto. */
+.logout-m{display:none;margin-top:28px}
+@media (max-width:900px){.logout-m{display:block}}

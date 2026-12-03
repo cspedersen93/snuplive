@@ -215,6 +215,10 @@ export default async function Konto() {
         <Suspense fallback={null}>
           <MitIdResult />
         </Suspense>
+        {/* På telefon er Log ud skjult i kontomenuen øverst, så knappen står her nederst på Min konto. */}
+        <form className="logout-m" action="/auth/signout" method="post">
+          <button className="btn btn-line btn-block" type="submit">Log ud</button>
+        </form>
       </div>
     </div>
   );
