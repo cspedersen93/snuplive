@@ -5,10 +5,10 @@ export default function FleaBanner() {
   return (
     <section className="flea" aria-labelledby="h-flea">
       <div className="flea-text">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="flea-logo" src="/img/logo.svg" alt="Relived" width={142} height={48} />
+        {/* Logoet står i stedet for ordet "Reliveds" i overskriften. */}
         <h2 className="flea-h" id="h-flea">
-          Reliveds <br />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="flea-logo" src="/img/logo.svg" alt="Reliveds" width={142} height={48} />
           Julemarked
         </h2>
         <p className="flea-lede">Køb julegaver til en god pris. Brugte varer og varer, der er som nye, bliver solgt live.</p>
