@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-/** Banneret på forsiden for Reliveds Loppemarked: det faste show hver søndag og torsdag kl. 20.00. */
+/** Banneret på forsiden for det faste show hver søndag og torsdag kl. 20.00. I december hedder det Reliveds Julemarked, ellers Reliveds Loppemarked. */
 export default function FleaBanner() {
   return (
     <section className="flea" aria-labelledby="h-flea">
@@ -9,9 +9,9 @@ export default function FleaBanner() {
         <img className="flea-logo" src="/img/logo.svg" alt="Relived" width={142} height={48} />
         <h2 className="flea-h" id="h-flea">
           Reliveds <br />
-          Loppemarked
+          Julemarked
         </h2>
-        <p className="flea-lede">Brugte varer bliver solgt live. Kom med, byd ind i chatten, og gør et godt køb.</p>
+        <p className="flea-lede">Køb julegaver til en god pris. Brugte varer og varer, der er som nye, bliver solgt live.</p>
       </div>
       <div className="flea-side">
         <ul className="flea-days">
