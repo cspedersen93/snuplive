@@ -1,5 +1,6 @@
 "use client";
 
+import { useServerOffset } from "@/components/useServerOffset";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -97,7 +98,7 @@ export default function ShowClient(props: Props) {
   const router = useRouter();
   const me = useMe();
   const { show, items, messages } = useShowRealtime({ show: props.show, items: props.items, messages: props.messages });
-  const [offset] = useState(() => props.serverNow - Date.now());
+  const offset = useServerOffset(props.serverNow);
   const [video, setVideo] = useState<{ token: string; url: string } | null>(null);
   const [room, setRoom] = useState<Room | null>(null);
   // Følger man sælgeren via knappen på videoen, kommer tilbuddet om besked på telefonen under videoen.

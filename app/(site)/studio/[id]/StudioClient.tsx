@@ -1,5 +1,6 @@
 "use client";
 
+import { useServerOffset } from "@/components/useServerOffset";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -118,7 +119,7 @@ export default function StudioClient(props: Props) {
     messages: props.messages,
   });
   const [sales, setSales] = useState<StudioSale[]>(props.sales);
-  const [offset] = useState(() => props.serverNow - Date.now());
+  const offset = useServerOffset(props.serverNow);
   const [now, setNow] = useState(() => Date.now());
   const [cameraOn, setCameraOn] = useState(props.show.status === "live");
   // Skærmen slukker ikke, mens kameraet er tændt (telefonen står tit på en stander).

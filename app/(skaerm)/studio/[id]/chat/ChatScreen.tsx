@@ -1,5 +1,6 @@
 "use client";
 
+import { useServerOffset } from "@/components/useServerOffset";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import Chat from "@/components/Chat";
@@ -44,7 +45,7 @@ export default function ChatScreen(props: {
 }) {
   const { show, items, messages } = useShowRealtime({ show: props.show, items: props.items, messages: props.messages });
   const [scale, setScale] = useState(2);
-  const [offset] = useState(() => props.serverNow - Date.now());
+  const offset = useServerOffset(props.serverNow);
   const [now, setNow] = useState(() => Date.now() + offset);
   useWakeLock(true);
 
