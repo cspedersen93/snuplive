@@ -512,8 +512,13 @@ export default function StudioClient(props: Props) {
   // ── Køen ──
   const nextPosition = items.reduce((m, i) => Math.max(m, i.position), 0) + 1;
   function saved(it: Item) {
+    const before = items.find((x) => x.id === it.id);
     setItems((xs) => sortItems(xs.some((x) => x.id === it.id) ? xs.map((x) => (x.id === it.id ? it : x)) : [...xs, it]));
     setEditing(null);
+    // Skifter varen, der bliver vist, mellem budsalg og fast pris, vises den frem på ny. Ellers står den måske som
+    // "Ikke solgt" efter et budsalg uden bud, og så kan seerne ikke købe den, før sælgeren viser en anden vare og går tilbage.
+    if (isHost && live && before && before.sale_type !== it.sale_type && it.id === show.current_item_id && it.status !== "sold")
+      void present(it.id);
   }
 
   async function removeItem(id: string) {
@@ -661,7 +666,8 @@ export default function StudioClient(props: Props) {
                         )}
                         {canRemove ? (
                           <span style={{ display: "flex", gap: 10 }}>
-                            <button className="linkbtn" type="button" onClick={() => setEditing(it.id)} aria-label={`Ret ${it.name}`}>Ret</button>
+                            {/* Varen kan ikke rettes, mens der bydes på den. */}
+                            <button className="linkbtn" type="button" disabled={bidRunning && it.id === current?.id} onClick={() => setEditing(it.id)} aria-label={`Ret ${it.name}`}>Ret</button>
                             <button className="linkbtn" type="button" onClick={() => removeItem(it.id)} aria-label={`Fjern ${it.name}`}>Fjern</button>
                           </span>
                         ) : ended && it.status === "unsold" && mine(it) ? (
