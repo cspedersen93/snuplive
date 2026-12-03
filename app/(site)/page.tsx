@@ -14,6 +14,7 @@ import { IconPlay } from "@/components/Icons";
 import ItemCard from "@/components/ItemCard";
 import NewsletterForm from "@/components/NewsletterForm";
 import OpenCards from "@/components/OpenCards";
+import FleaBanner from "@/components/FleaBanner";
 import RemindButton from "@/components/RemindButton";
 import FreeNote from "@/components/FreeNote";
 import ReuseCounter from "@/components/ReuseCounter";
@@ -141,6 +142,8 @@ export default async function Forside() {
             <FreeNote />
             <ReuseCounter n={reused} />
           </div>
+
+          <FleaBanner />
 
           {open ? <OpenCards day={open.day} /> : null}
 
