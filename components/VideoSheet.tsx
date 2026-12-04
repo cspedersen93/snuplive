@@ -6,7 +6,7 @@ import { useEffect, useRef, type ReactNode } from "react";
  * Et panel, der glider op fra bunden af videoen (varerne i showet, sælgeren, maks-bud),
  * så seeren kan slå noget op uden at forlade videoen. Lukkes med krydset, et tryk udenfor eller Esc.
  */
-export default function VideoSheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export default function VideoSheet({ title, onClose, children, tall = false }: { title: string; onClose: () => void; children: ReactNode; tall?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
@@ -26,7 +26,7 @@ export default function VideoSheet({ title, onClose, children }: { title: string
   return (
     <>
       <div className="v-sheet-bg" onClick={onClose} aria-hidden="true" />
-      <div className="v-sheet" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={ref}>
+      <div className={tall ? "v-sheet tall" : "v-sheet"} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={ref}>
         <div className="v-sheet-head">
           <h2>{title}</h2>
           <button className="v-sheet-x" type="button" onClick={onClose} aria-label="Luk">

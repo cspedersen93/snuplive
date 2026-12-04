@@ -30,7 +30,8 @@ import { MAX_GUESTS, type Guest } from "@/lib/guests";
 import GuestsBox from "./GuestsBox";
 import StudioTour from "./StudioTour";
 import Reactions from "@/components/Reactions";
-import { FullscreenButton, useFullscreen } from "@/components/Fullscreen";
+import { FullscreenButton, useStage } from "@/components/Fullscreen";
+import VideoSheet from "@/components/VideoSheet";
 import BigChat, { CHAT_SIZES, CHAT_SIZE_KEY, readChatSize, type ChatSize } from "@/components/BigChat";
 import { useWakeLock } from "@/components/useWakeLock";
 import { COUNTDOWN_MINUTES, countingDown, mmss } from "@/lib/countdown";
@@ -129,7 +130,9 @@ export default function StudioClient(props: Props) {
   useEffect(() => {
     setChatSize(readChatSize(window.matchMedia("(max-width: 820px)").matches ? "stor" : "fra"));
   }, []);
-  const fs = useFullscreen();
+  // Køen og "Mere" kan åbnes som paneler i videoen, så man ikke skal rulle under et show.
+  const [sheet, setSheet] = useState<"queue" | "more" | null>(null);
+  const closeSheet = useCallback(() => setSheet(null), []);
   function pickChatSize(next: ChatSize) {
     setChatSize(next);
     try {
@@ -154,11 +157,11 @@ export default function StudioClient(props: Props) {
 
   const live = show.status === "live";
   const ended = show.status === "ended";
-  // Fuld skærm findes kun, mens showet er live.
-  const exitFull = fs.exit;
+  // På telefon fylder videoen hele skærmen, mens showet er live, med styreknapperne lige under.
+  const stage = useStage(live && !out);
   useEffect(() => {
-    if (!live) exitFull();
-  }, [live, exitFull]);
+    if (!live) setSheet(null);
+  }, [live]);
   // Nedtælling til live (0034_nedtaelling.sql). Studiet går selv live, når tiden er gået.
   const counting = countingDown(show, now + offset);
   const countLeft = counting && show.countdown_to ? Date.parse(show.countdown_to) - (now + offset) : null;
@@ -563,6 +566,206 @@ export default function StudioClient(props: Props) {
   const cover = showImage({ ...show, status: "planned", seller: { avatar_path: props.profile.avatar_path } });
   const startedMs = show.started_at ? now + offset - Date.parse(show.started_at) : 0;
 
+  // De samme stykker bruges i siden og i panelerne i videoen.
+  const queuePanel = (
+    <>
+      {closed && isHost && !ended ? <ClosedShowBox showId={show.id} handle={host.handle} /> : null}
+      <div className="box" data-tour="queue">
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 6 }}>
+          <h2>Køen</h2>
+          <span className="muted" style={{ fontSize: ".875rem" }}>
+            {isHost ? `${queued.length} klar · ${sold.length} solgt` : `${queued.filter(mine).length} af dine klar · ${mineSold.length} solgt`}
+          </span>
+        </div>
+        {items.length ? (
+          <ul className="lots queue">
+            {items.map((it, n) => {
+              const sale = saleFor(it.id);
+              const canShow = isHost && live && it.status !== "sold" && it.id !== current?.id;
+              const canRemove = !ended && !out && mine(it) && (it.status === "queued" || it.status === "unsold");
+              const owner = mine(it) ? null : ownerHandle(it);
+              const auth = authOf(it);
+              return (
+                editing === it.id ? (
+                  <li key={it.id} className="lot-edit">
+                    <ItemForm sellerId={me.id} showId={show.id} showCategory={show.category} item={it} aiReady={props.aiReady} hideCats={props.hideCats} parcelReady={props.parcelReady} pickupReady={props.pickupReady} onSaved={saved} onCancel={() => setEditing(null)} />
+                  </li>
+                ) : authOpen === it.id ? (
+                  <li key={it.id} className="lot-edit">
+                    <AuthPanel
+                      sellerId={me.id}
+                      itemId={it.id}
+                      itemName={it.name}
+                      note={auth.auth_status === "rejected" ? auth.auth_note : null}
+                      onSent={() => {
+                        setAuthOpen(null);
+                        setAuthMap((m) => ({ ...m, [it.id]: { ...auth, auth_status: "pending" } }));
+                        void loadAuth();
+                      }}
+                      onClose={() => setAuthOpen(null)}
+                    />
+                  </li>
+                ) : (
+                <li key={it.id} className={`lot${it.id === current?.id ? " is-now" : ""}`}>
+                  {itemImage(it) ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img className="lot-img" src={itemImage(it) as string} alt="" />
+                  ) : (
+                    <span className="lot-n" style={{ background: gradFor(it.id) }} aria-hidden="true">{String(n + 1).padStart(2, "0")}</span>
+                  )}
+                  <div style={{ minWidth: 0 }}>
+                    <strong>{it.name}</strong>
+                    <span>
+                      {isAuction(it) ? (it.status === "sold" ? `Solgt for ${kr(soldPrice(it))}` : `Budsalg fra ${kr(it.price)}`) : kr(it.price)}
+                      {itemMeta(it) ? ` · ${itemMeta(it)}` : ""}
+                      {sale?.buyer ? ` · @${sale.buyer.handle}` : ""}
+                    </span>
+                    {owner ? <span className="lot-owner">fra @{owner}</span> : null}
+                    {auth.auth_required ? (
+                      <span className={`auth-line ${auth.auth_status ?? "none"}`}>
+                        {auth.auth_status === "approved"
+                          ? "✓ Ægthed tjekket"
+                          : auth.auth_status === "pending"
+                            ? "Venter på ægthedstjek"
+                            : auth.auth_status === "rejected"
+                              ? "Ægthedstjek afvist"
+                              : "Skal ægthedstjekkes"}
+                        {(auth.auth_status === null || auth.auth_status === "rejected") && it.status !== "sold" && mine(it) ? (
+                          <>
+                            {" · "}
+                            <button className="linkbtn" type="button" onClick={() => setAuthOpen(it.id)}>
+                              {auth.auth_status === "rejected" ? "Send nye billeder" : "Send billeder"}
+                            </button>
+                          </>
+                        ) : null}
+                      </span>
+                    ) : null}
+                  </div>
+                  <div className="lot-r">
+                    {it.id === current?.id ? (
+                      <span className="chip live"><span className="live-dot white" />Vises</span>
+                    ) : it.status === "sold" ? (
+                      <span className="chip mine">Solgt</span>
+                    ) : canShow && gone(it) ? (
+                      <span className="chip" title="Gæsten er ikke med i showet længere">Gæsten er gået</span>
+                    ) : canShow && blocked(it) ? (
+                      <span className="chip warn" title="Kan vises, når Relived har tjekket den">Afventer tjek</span>
+                    ) : canShow ? (
+                      <button className="btn btn-ghost btn-sm" type="button" disabled={busy || bidRunning} onClick={() => present(it.id)}>Vis</button>
+                    ) : (
+                      <span className={`chip${isAuction(it) && it.status === "queued" ? " bid" : ""}`}>
+                        {it.status === "unsold" ? "Ikke solgt" : isAuction(it) ? "Budsalg" : "I køen"}
+                      </span>
+                    )}
+                    {canRemove ? (
+                      <span style={{ display: "flex", gap: 10 }}>
+                        <button className="linkbtn" type="button" onClick={() => setEditing(it.id)} aria-label={`Ret ${it.name}`}>Ret</button>
+                        <button className="linkbtn" type="button" onClick={() => removeItem(it.id)} aria-label={`Fjern ${it.name}`}>Fjern</button>
+                      </span>
+                    ) : ended && it.status === "unsold" && mine(it) ? (
+                      <Link className="linkbtn" href={itemHref(it)}>{it.for_sale ? "Til salg" : "Ikke til salg"}</Link>
+                    ) : null}
+                  </div>
+                </li>
+                )
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="muted" style={{ fontSize: ".875rem" }}>Læg de varer ind, du vil vise frem. Med billeder og beskrivelse kan købere finde dem før showet.</p>
+        )}
+      </div>
+      {!ended && !out ? (
+        <div data-tour="item-form">
+          {props.pileReady ? (
+            <PileFilm sellerId={me.id} showId={show.id} showCategory={show.category} nextPosition={nextPosition} hideCats={props.hideCats} parcelReady={props.parcelReady} pickupReady={props.pickupReady} onSaved={saved} />
+          ) : null}
+          <ItemForm sellerId={me.id} showId={show.id} showCategory={show.category} nextPosition={nextPosition} aiReady={props.aiReady} hideCats={props.hideCats} parcelReady={props.parcelReady} pickupReady={props.pickupReady} onSaved={saved} />
+        </div>
+      ) : null}
+      {guestsReady && !out ? (
+        <div data-tour="guests">
+        <GuestsBox
+          showId={show.id}
+          isHost={isHost}
+          host={{ handle: host.handle, avatar_path: host.avatar_path ?? null }}
+          guests={guests}
+          meId={me.id}
+          ended={ended}
+          onChanged={() => void loadGuests()}
+          layout={layoutReady ? layout : null}
+          onLayout={changeLayout}
+          onLeft={() => {
+            setOut(true);
+            setCameraOn(false);
+            router.push("/studio");
+            router.refresh();
+          }}
+        />
+        </div>
+      ) : null}
+      <div className="box ship-note">
+        <IconBulb />
+        <span>Vis mærket og målene tæt på kameraet, og svar på spørgsmålene højt. Det giver flere salg.</span>
+      </div>
+    </>
+  );
+  const ctrlButtons = (
+    <div className="ctrl">
+      <button className="btn btn-ghost" type="button" disabled={!live || busy || !next || bidRunning} onClick={() => next && present(next.id)}>
+        Vis næste
+      </button>
+      {auction ? (
+        <button
+          className="btn btn-red"
+          type="button"
+          disabled={!live || busy || auction.status !== "live" || Boolean(auction.auction_ends_at)}
+          onClick={() => rpc("start_auction", { p_item: auction.id, p_seconds: AUCTION_SECONDS })}
+        >
+          {bidRunning ? `Budsalg ${bidLeft} s` : auction.auction_ends_at ? "Budsalget er slut" : `Start budsalg ${AUCTION_SECONDS} s`}
+        </button>
+      ) : (
+        <button
+          className="btn btn-ghost"
+          type="button"
+          disabled={!live || busy || !current || current.status === "sold" || (rushLeft ?? 0) > 0}
+          onClick={() => current && rpc("start_rush", { p_item: current.id, p_seconds: 10 })}
+        >
+          Lynrunde 10 s
+        </button>
+      )}
+    </div>
+  );
+  const chatControls = (
+    <>
+      <span className="bigchat-label" id="bc-label">Chat i videoen</span>
+      <div className="chatsize" role="radiogroup" aria-labelledby="bc-label">
+        {CHAT_SIZES.map((c) => (
+          <button
+            key={c.key}
+            type="button"
+            role="radio"
+            aria-checked={chatSize === c.key}
+            className={chatSize === c.key ? "on" : undefined}
+            onClick={() => pickChatSize(c.key)}
+          >
+            {c.label}
+          </button>
+        ))}
+      </div>
+      <Link className="bigchat-screen" href={`/studio/${show.id}/chat`} target="_blank" rel="noopener">
+        Vis chatten på en anden skærm ↗
+      </Link>
+    </>
+  );
+  const ticker = (
+    <div className="ticker">
+      <div><span className="k">Seere</span><span className="v">{live ? viewers : 0}</span></div>
+      <div><span className="k">{isHost && !guests.length ? "Solgt" : "Dine solgt"}</span><span className="v">{isHost && !guests.length ? sold.length : mineSold.length}</span></div>
+      <div><span className="k">{isHost && !guests.length ? "Omsætning" : "Din omsætning"}</span><span className="v">{kr(revenue)}</span></div>
+    </div>
+  );
+
   return (
     <div className="wrap">
       <div style={{ paddingTop: 22 }}>
@@ -576,145 +779,7 @@ export default function StudioClient(props: Props) {
       </div>
       <div className="studio">
         <aside className="show-side left" aria-label="Køen">
-          {closed && isHost && !ended ? <ClosedShowBox showId={show.id} handle={host.handle} /> : null}
-          <div className="box" data-tour="queue">
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 6 }}>
-              <h2>Køen</h2>
-              <span className="muted" style={{ fontSize: ".875rem" }}>
-                {isHost ? `${queued.length} klar · ${sold.length} solgt` : `${queued.filter(mine).length} af dine klar · ${mineSold.length} solgt`}
-              </span>
-            </div>
-            {items.length ? (
-              <ul className="lots queue">
-                {items.map((it, n) => {
-                  const sale = saleFor(it.id);
-                  const canShow = isHost && live && it.status !== "sold" && it.id !== current?.id;
-                  const canRemove = !ended && !out && mine(it) && (it.status === "queued" || it.status === "unsold");
-                  const owner = mine(it) ? null : ownerHandle(it);
-                  const auth = authOf(it);
-                  return (
-                    editing === it.id ? (
-                      <li key={it.id} className="lot-edit">
-                        <ItemForm sellerId={me.id} showId={show.id} showCategory={show.category} item={it} aiReady={props.aiReady} hideCats={props.hideCats} parcelReady={props.parcelReady} pickupReady={props.pickupReady} onSaved={saved} onCancel={() => setEditing(null)} />
-                      </li>
-                    ) : authOpen === it.id ? (
-                      <li key={it.id} className="lot-edit">
-                        <AuthPanel
-                          sellerId={me.id}
-                          itemId={it.id}
-                          itemName={it.name}
-                          note={auth.auth_status === "rejected" ? auth.auth_note : null}
-                          onSent={() => {
-                            setAuthOpen(null);
-                            setAuthMap((m) => ({ ...m, [it.id]: { ...auth, auth_status: "pending" } }));
-                            void loadAuth();
-                          }}
-                          onClose={() => setAuthOpen(null)}
-                        />
-                      </li>
-                    ) : (
-                    <li key={it.id} className={`lot${it.id === current?.id ? " is-now" : ""}`}>
-                      {itemImage(it) ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img className="lot-img" src={itemImage(it) as string} alt="" />
-                      ) : (
-                        <span className="lot-n" style={{ background: gradFor(it.id) }} aria-hidden="true">{String(n + 1).padStart(2, "0")}</span>
-                      )}
-                      <div style={{ minWidth: 0 }}>
-                        <strong>{it.name}</strong>
-                        <span>
-                          {isAuction(it) ? (it.status === "sold" ? `Solgt for ${kr(soldPrice(it))}` : `Budsalg fra ${kr(it.price)}`) : kr(it.price)}
-                          {itemMeta(it) ? ` · ${itemMeta(it)}` : ""}
-                          {sale?.buyer ? ` · @${sale.buyer.handle}` : ""}
-                        </span>
-                        {owner ? <span className="lot-owner">fra @{owner}</span> : null}
-                        {auth.auth_required ? (
-                          <span className={`auth-line ${auth.auth_status ?? "none"}`}>
-                            {auth.auth_status === "approved"
-                              ? "✓ Ægthed tjekket"
-                              : auth.auth_status === "pending"
-                                ? "Venter på ægthedstjek"
-                                : auth.auth_status === "rejected"
-                                  ? "Ægthedstjek afvist"
-                                  : "Skal ægthedstjekkes"}
-                            {(auth.auth_status === null || auth.auth_status === "rejected") && it.status !== "sold" && mine(it) ? (
-                              <>
-                                {" · "}
-                                <button className="linkbtn" type="button" onClick={() => setAuthOpen(it.id)}>
-                                  {auth.auth_status === "rejected" ? "Send nye billeder" : "Send billeder"}
-                                </button>
-                              </>
-                            ) : null}
-                          </span>
-                        ) : null}
-                      </div>
-                      <div className="lot-r">
-                        {it.id === current?.id ? (
-                          <span className="chip live"><span className="live-dot white" />Vises</span>
-                        ) : it.status === "sold" ? (
-                          <span className="chip mine">Solgt</span>
-                        ) : canShow && gone(it) ? (
-                          <span className="chip" title="Gæsten er ikke med i showet længere">Gæsten er gået</span>
-                        ) : canShow && blocked(it) ? (
-                          <span className="chip warn" title="Kan vises, når Relived har tjekket den">Afventer tjek</span>
-                        ) : canShow ? (
-                          <button className="btn btn-ghost btn-sm" type="button" disabled={busy || bidRunning} onClick={() => present(it.id)}>Vis</button>
-                        ) : (
-                          <span className={`chip${isAuction(it) && it.status === "queued" ? " bid" : ""}`}>
-                            {it.status === "unsold" ? "Ikke solgt" : isAuction(it) ? "Budsalg" : "I køen"}
-                          </span>
-                        )}
-                        {canRemove ? (
-                          <span style={{ display: "flex", gap: 10 }}>
-                            <button className="linkbtn" type="button" onClick={() => setEditing(it.id)} aria-label={`Ret ${it.name}`}>Ret</button>
-                            <button className="linkbtn" type="button" onClick={() => removeItem(it.id)} aria-label={`Fjern ${it.name}`}>Fjern</button>
-                          </span>
-                        ) : ended && it.status === "unsold" && mine(it) ? (
-                          <Link className="linkbtn" href={itemHref(it)}>{it.for_sale ? "Til salg" : "Ikke til salg"}</Link>
-                        ) : null}
-                      </div>
-                    </li>
-                    )
-                  );
-                })}
-              </ul>
-            ) : (
-              <p className="muted" style={{ fontSize: ".875rem" }}>Læg de varer ind, du vil vise frem. Med billeder og beskrivelse kan købere finde dem før showet.</p>
-            )}
-          </div>
-          {!ended && !out ? (
-            <div data-tour="item-form">
-              {props.pileReady ? (
-                <PileFilm sellerId={me.id} showId={show.id} showCategory={show.category} nextPosition={nextPosition} hideCats={props.hideCats} parcelReady={props.parcelReady} pickupReady={props.pickupReady} onSaved={saved} />
-              ) : null}
-              <ItemForm sellerId={me.id} showId={show.id} showCategory={show.category} nextPosition={nextPosition} aiReady={props.aiReady} hideCats={props.hideCats} parcelReady={props.parcelReady} pickupReady={props.pickupReady} onSaved={saved} />
-            </div>
-          ) : null}
-          {guestsReady && !out ? (
-            <div data-tour="guests">
-            <GuestsBox
-              showId={show.id}
-              isHost={isHost}
-              host={{ handle: host.handle, avatar_path: host.avatar_path ?? null }}
-              guests={guests}
-              meId={me.id}
-              ended={ended}
-              onChanged={() => void loadGuests()}
-              layout={layoutReady ? layout : null}
-              onLayout={changeLayout}
-              onLeft={() => {
-                setOut(true);
-                setCameraOn(false);
-                router.push("/studio");
-                router.refresh();
-              }}
-            />
-            </div>
-          ) : null}
-          <div className="box ship-note">
-            <IconBulb />
-            <span>Vis mærket og målene tæt på kameraet, og svar på spørgsmålene højt. Det giver flere salg.</span>
-          </div>
+          {sheet === "queue" ? null : queuePanel}
         </aside>
 
         <div style={{ minWidth: 0 }}>
@@ -776,7 +841,8 @@ export default function StudioClient(props: Props) {
               <span className="timer">{live ? elapsed(startedMs) : "00:00"}</span>
             </div>
           </div>
-          <div className={fs.full ? "player is-full" : "player"} data-tour="player">
+          <div className={stage.cls}>
+          <div className="player" data-tour="player">
             <div className="screen">
               {cameraOn && video ? (
                 <StudioVideo
@@ -802,7 +868,26 @@ export default function StudioClient(props: Props) {
                 <img className="feed" src={cover} alt="" />
               )}
               <div className="shade" />
-              <ScreenTop handle={host.handle} avatarPath={host.avatar_path} area={host.area} live={live} viewers={viewers} guests={guests} />
+              <ScreenTop
+                handle={host.handle}
+                avatarPath={host.avatar_path}
+                area={host.area}
+                live={live}
+                viewers={viewers}
+                guests={guests}
+                badges={
+                  live && !out ? (
+                    <>
+                      <button className="v-pill" type="button" onClick={() => setSheet("queue")}>
+                        Kø <b>{isHost ? queued.length : queued.filter(mine).length}</b>
+                      </button>
+                      <button className="v-pill" type="button" onClick={() => setSheet("more")}>
+                        Mere
+                      </button>
+                    </>
+                  ) : null
+                }
+              />
 
               {out ? (
                 <div className="pre-live">
@@ -948,7 +1033,7 @@ export default function StudioClient(props: Props) {
                     <div className="v-rush" role="timer">{rushLeft > 0 ? <>Lynrunde <span>{rushLeft}</span></> : "Lynrunden er slut"}</div>
                   ) : null}
                   {!out ? <BigChat messages={messages} size={chatSize} /> : null}
-                  {live && !out ? <FullscreenButton full={fs.full} onClick={fs.toggle} /> : null}
+                  {live && !out ? <FullscreenButton full={stage.full} onClick={stage.toggle} close /> : null}
                   <NowCard
                     swipe={isHost}
                     onNext={() => next && present(next.id)}
@@ -996,66 +1081,48 @@ export default function StudioClient(props: Props) {
                   {cameraOn && video && !out ? (
                     <Reactions room={room} role={isHost ? "host" : "guest"} hostIdentity={`seller:${host.id}`} />
                   ) : null}
+                  {sheet === "queue" ? (
+                    <VideoSheet title="Varer i showet" onClose={closeSheet} tall>
+                      {queuePanel}
+                    </VideoSheet>
+                  ) : sheet === "more" ? (
+                    <VideoSheet title={show.title} onClose={closeSheet}>
+                      {ticker}
+                      <div className="bigchat-ctrl in-sheet">{chatControls}</div>
+                      <button className="btn btn-line btn-block" type="button" onClick={copyLink}>Kopiér link til showet</button>
+                      {isHost ? (
+                        <button
+                          className="btn btn-line btn-block"
+                          type="button"
+                          disabled={busy}
+                          onClick={() => {
+                            setSheet(null);
+                            setConfirmEnd(true);
+                          }}
+                        >
+                          Afslut show
+                        </button>
+                      ) : null}
+                    </VideoSheet>
+                  ) : null}
                 </>
               ) : null}
             </div>
           </div>
+          {live && isHost && !out ? <div className="vstage-foot studio-foot">{ctrlButtons}</div> : null}
+          </div>
           {!ended && !out ? (
             <div className="bigchat-ctrl">
-              <span className="bigchat-label" id="bc-label">Chat i videoen</span>
-              <div className="chatsize" role="radiogroup" aria-labelledby="bc-label">
-                {CHAT_SIZES.map((c) => (
-                  <button
-                    key={c.key}
-                    type="button"
-                    role="radio"
-                    aria-checked={chatSize === c.key}
-                    className={chatSize === c.key ? "on" : undefined}
-                    onClick={() => pickChatSize(c.key)}
-                  >
-                    {c.label}
-                  </button>
-                ))}
-              </div>
-              <Link className="bigchat-screen" href={`/studio/${show.id}/chat`} target="_blank" rel="noopener">
-                Vis chatten på en anden skærm ↗
-              </Link>
+              {chatControls}
             </div>
           ) : null}
           <div className="studio-ctrl">
             <div className="box" data-tour="ticker">
-              <div className="ticker">
-                <div><span className="k">Seere</span><span className="v">{live ? viewers : 0}</span></div>
-                <div><span className="k">{isHost && !guests.length ? "Solgt" : "Dine solgt"}</span><span className="v">{isHost && !guests.length ? sold.length : mineSold.length}</span></div>
-                <div><span className="k">{isHost && !guests.length ? "Omsætning" : "Din omsætning"}</span><span className="v">{kr(revenue)}</span></div>
-              </div>
+              {ticker}
             </div>
             {isHost ? (
             <div className="box" style={{ display: "flex", flexDirection: "column", gap: 8 }} data-tour="ctrl">
-              <div className="ctrl">
-                <button className="btn btn-ghost" type="button" disabled={!live || busy || !next || bidRunning} onClick={() => next && present(next.id)}>
-                  Vis næste
-                </button>
-                {auction ? (
-                  <button
-                    className="btn btn-red"
-                    type="button"
-                    disabled={!live || busy || auction.status !== "live" || Boolean(auction.auction_ends_at)}
-                    onClick={() => rpc("start_auction", { p_item: auction.id, p_seconds: AUCTION_SECONDS })}
-                  >
-                    {bidRunning ? `Budsalg ${bidLeft} s` : auction.auction_ends_at ? "Budsalget er slut" : `Start budsalg ${AUCTION_SECONDS} s`}
-                  </button>
-                ) : (
-                  <button
-                    className="btn btn-ghost"
-                    type="button"
-                    disabled={!live || busy || !current || current.status === "sold" || (rushLeft ?? 0) > 0}
-                    onClick={() => current && rpc("start_rush", { p_item: current.id, p_seconds: 10 })}
-                  >
-                    Lynrunde 10 s
-                  </button>
-                )}
-              </div>
+              {ctrlButtons}
               <button className="btn btn-line btn-block" type="button" disabled={!live || busy} onClick={() => setConfirmEnd(true)}>
                 Afslut show
               </button>

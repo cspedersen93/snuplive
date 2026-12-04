@@ -2640,21 +2640,16 @@ a.feed-live-cta:hover{text-decoration:underline;text-underline-offset:3px}
 .v-full:hover{background:rgba(0,0,0,.6)}
 .v-full:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .screen:has(.v-full) .v-top{right:calc(4.5% + max(40px,10cqw) + 2cqw)}
-html.lv-full{overflow:hidden}
-html.lv-full body .player.is-full{position:fixed;inset:0;z-index:88;display:flex;justify-content:center;width:100%;height:100vh;height:100dvh;max-width:none;max-height:none;min-height:0;margin:0;aspect-ratio:auto;border-radius:0;box-shadow:none;background:#000}
-html.lv-full body .player.is-full .screen{width:auto;height:100%;max-width:100%;aspect-ratio:9/16;border-radius:0}
-html.lv-full body .player.is-full .v-chat{display:flex}
-html.lv-full body .player.is-full .v-top{top:calc(max(5%,env(safe-area-inset-top,0px) + 8px))}
-html.lv-full body .player.is-full .v-full{top:calc(max(5%,env(safe-area-inset-top,0px) + 8px))}
 
 
 /* Seersiden: videoen i fuld skærm og paneler i videoen (components/Fullscreen.tsx useStage, components/VideoSheet.tsx).
    .vstage ligger om videoen og linjen under den. På telefon fylder den hele skærmen, mens showet er live (til man trykker på krydset);
    på computer først, når man trykker på fuldskærmsknappen. De to blokke herunder er ens, bare med hver sin betingelse. */
 .vstage,.vstage-foot{display:flex;flex-direction:column;gap:14px;min-width:0}
+.vstage-foot{align-items:center}
 .vstage.is-full{position:fixed;inset:0;z-index:88;display:flex;flex-direction:column;gap:0;height:100vh;height:100dvh;background:#000}
-.show-wrap .vstage.is-full .player{flex:1 1 auto;min-height:0;display:flex;justify-content:center;width:100%;max-width:none;max-height:none;margin:0;aspect-ratio:auto;border-radius:0;box-shadow:none;background:#000}
-.show-wrap .vstage.is-full .screen{width:auto;height:100%;max-width:100%;aspect-ratio:9/16;border-radius:0}
+:is(.show-wrap,.studio) .vstage.is-full .player{flex:1 1 auto;min-height:0;display:flex;justify-content:center;width:100%;max-width:none;max-height:none;margin:0;aspect-ratio:auto;border-radius:0;box-shadow:none;background:#000}
+:is(.show-wrap,.studio) .vstage.is-full .screen{width:auto;height:100%;max-width:100%;aspect-ratio:9/16;border-radius:0}
 .vstage.is-full .v-chat{display:flex}
 .vstage.is-full .v-top,.vstage.is-full .v-full{top:calc(max(5%,env(safe-area-inset-top,0px) + 8px))}
 .vstage.is-full .vstage-foot{flex:none;gap:8px;align-items:center;padding:7px 14px calc(7px + env(safe-area-inset-bottom,0px))}
@@ -2663,8 +2658,8 @@ html:has(.vstage.is-full){overflow:hidden}
 html:has(.vstage.is-full) .cookie-note{z-index:89}
 @media (max-width:820px){
   .vstage.is-live:not(.is-min){position:fixed;inset:0;z-index:88;display:flex;flex-direction:column;gap:0;height:100vh;height:100dvh;background:#000}
-  .show-wrap .vstage.is-live:not(.is-min) .player{flex:1 1 auto;min-height:0;display:flex;justify-content:center;width:100%;max-width:none;max-height:none;margin:0;aspect-ratio:auto;border-radius:0;box-shadow:none;background:#000}
-  .show-wrap .vstage.is-live:not(.is-min) .screen{width:auto;height:100%;max-width:100%;aspect-ratio:9/16;border-radius:0}
+  :is(.show-wrap,.studio) .vstage.is-live:not(.is-min) .player{flex:1 1 auto;min-height:0;display:flex;justify-content:center;width:100%;max-width:none;max-height:none;margin:0;aspect-ratio:auto;border-radius:0;box-shadow:none;background:#000}
+  :is(.show-wrap,.studio) .vstage.is-live:not(.is-min) .screen{width:auto;height:100%;max-width:100%;aspect-ratio:9/16;border-radius:0}
   .vstage.is-live:not(.is-min) .v-chat{display:flex}
   .vstage.is-live:not(.is-min) .v-top,.vstage.is-live:not(.is-min) .v-full{top:calc(max(5%,env(safe-area-inset-top,0px) + 8px))}
   .vstage.is-live:not(.is-min) .vstage-foot{flex:none;gap:8px;align-items:center;padding:7px 14px calc(7px + env(safe-area-inset-bottom,0px))}
@@ -2697,3 +2692,20 @@ html:has(.vstage.is-full) .cookie-note{z-index:89}
 @keyframes sheetBg{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.v-sheet,.v-sheet-bg{animation:none}}
 @media (max-width:820px){.show-center>.vstage{order:1}}
+
+/* Studiet bruger samme fulde skærm som seersiden: videoen fylder telefonen, mens showet er live, og styreknapperne står lige under.
+   Køen og "Mere" åbnes som paneler i videoen. */
+.studio-foot{display:none}
+.vstage.is-full .studio-foot{display:flex}
+.studio .vstage.is-live .vstage-foot.studio-foot{align-self:stretch;flex-direction:column;align-items:stretch;gap:0;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));background:#0b0b0c}
+.studio-foot .ctrl .btn{min-height:50px;padding-inline:8px;font-size:.9375rem;white-space:nowrap}
+.v-sheet.tall{max-height:90%}
+.v-sheet .box{padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+.v-sheet .box+*,.v-sheet *+.box{padding-top:14px;border-top:1px solid var(--line)}
+.bigchat-ctrl.in-sheet{margin:0;max-width:none}
+html:has(.vstage.is-full) .modal{z-index:89}
+@media (max-width:820px){
+  .vstage.is-live:not(.is-min) .studio-foot{display:flex}
+  html:has(.vstage.is-live:not(.is-min)) .modal{z-index:89}
+}
+.studio-foot .ctrl{width:100%;max-width:520px;margin-inline:auto}
