@@ -668,7 +668,7 @@ export default function ShowClient(props: Props) {
             </div>
           </div>
           {pushAsk || live ? (
-            <div className="stage-foot">
+            <div className="vstage-foot">
               {pushAsk ? (
                 <div className="show-push">
                   <PushOffer handle={handle} />

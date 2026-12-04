@@ -79,7 +79,7 @@ function useSmallScreen() {
 /**
  * Seersiden: på telefon fylder videoen hele skærmen fra start, mens showet er live ("auto"). Krydset gør den lille ("min"),
  * og fuldskærmsknappen gør den stor igen ("full"). På computer er den lille, indtil man trykker på knappen.
- * At "auto" er fuld skærm på telefon, styres af CSS (.stage.is-live:not(.is-min)), så siden ikke hopper, når den åbner.
+ * At "auto" er fuld skærm på telefon, styres af CSS (.vstage.is-live:not(.is-min)), så siden ikke hopper, når den åbner.
  */
 export function useStage(live: boolean) {
   const [mode, setMode] = useState<"auto" | "full" | "min">("auto");
@@ -138,7 +138,7 @@ export function useStage(live: boolean) {
 
   useEffect(() => leaveNative, [leaveNative]);
 
-  const cls = `stage${live ? " is-live" : ""}${live && mode === "full" ? " is-full" : ""}${mode === "min" ? " is-min" : ""}`;
+  const cls = `vstage${live ? " is-live" : ""}${live && mode === "full" ? " is-full" : ""}${mode === "min" ? " is-min" : ""}`;
   return { full, toggle, cls };
 }
 

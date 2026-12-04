@@ -2649,28 +2649,28 @@ html.lv-full body .player.is-full .v-full{top:calc(max(5%,env(safe-area-inset-to
 
 
 /* Seersiden: videoen i fuld skærm og paneler i videoen (components/Fullscreen.tsx useStage, components/VideoSheet.tsx).
-   .stage ligger om videoen og linjen under den. På telefon fylder den hele skærmen, mens showet er live (til man trykker på krydset);
+   .vstage ligger om videoen og linjen under den. På telefon fylder den hele skærmen, mens showet er live (til man trykker på krydset);
    på computer først, når man trykker på fuldskærmsknappen. De to blokke herunder er ens, bare med hver sin betingelse. */
-.stage,.stage-foot{display:flex;flex-direction:column;gap:14px;min-width:0}
-.stage.is-full{position:fixed;inset:0;z-index:88;display:flex;flex-direction:column;gap:0;height:100vh;height:100dvh;background:#000}
-.show-wrap .stage.is-full .player{flex:1 1 auto;min-height:0;display:flex;justify-content:center;width:100%;max-width:none;max-height:none;margin:0;aspect-ratio:auto;border-radius:0;box-shadow:none;background:#000}
-.show-wrap .stage.is-full .screen{width:auto;height:100%;max-width:100%;aspect-ratio:9/16;border-radius:0}
-.stage.is-full .v-chat{display:flex}
-.stage.is-full .v-top,.stage.is-full .v-full{top:calc(max(5%,env(safe-area-inset-top,0px) + 8px))}
-.stage.is-full .stage-foot{flex:none;gap:8px;align-items:center;padding:7px 14px calc(7px + env(safe-area-inset-bottom,0px))}
-.stage.is-full .stage-foot .fine{margin:0;max-width:46ch;font-size:.6875rem;line-height:1.35;color:rgba(255,255,255,.66)}
-html:has(.stage.is-full){overflow:hidden}
-html:has(.stage.is-full) .cookie-note{z-index:89}
+.vstage,.vstage-foot{display:flex;flex-direction:column;gap:14px;min-width:0}
+.vstage.is-full{position:fixed;inset:0;z-index:88;display:flex;flex-direction:column;gap:0;height:100vh;height:100dvh;background:#000}
+.show-wrap .vstage.is-full .player{flex:1 1 auto;min-height:0;display:flex;justify-content:center;width:100%;max-width:none;max-height:none;margin:0;aspect-ratio:auto;border-radius:0;box-shadow:none;background:#000}
+.show-wrap .vstage.is-full .screen{width:auto;height:100%;max-width:100%;aspect-ratio:9/16;border-radius:0}
+.vstage.is-full .v-chat{display:flex}
+.vstage.is-full .v-top,.vstage.is-full .v-full{top:calc(max(5%,env(safe-area-inset-top,0px) + 8px))}
+.vstage.is-full .vstage-foot{flex:none;gap:8px;align-items:center;padding:7px 14px calc(7px + env(safe-area-inset-bottom,0px))}
+.vstage.is-full .vstage-foot .fine{margin:0;max-width:46ch;font-size:.6875rem;line-height:1.35;color:rgba(255,255,255,.66)}
+html:has(.vstage.is-full){overflow:hidden}
+html:has(.vstage.is-full) .cookie-note{z-index:89}
 @media (max-width:820px){
-  .stage.is-live:not(.is-min){position:fixed;inset:0;z-index:88;display:flex;flex-direction:column;gap:0;height:100vh;height:100dvh;background:#000}
-  .show-wrap .stage.is-live:not(.is-min) .player{flex:1 1 auto;min-height:0;display:flex;justify-content:center;width:100%;max-width:none;max-height:none;margin:0;aspect-ratio:auto;border-radius:0;box-shadow:none;background:#000}
-  .show-wrap .stage.is-live:not(.is-min) .screen{width:auto;height:100%;max-width:100%;aspect-ratio:9/16;border-radius:0}
-  .stage.is-live:not(.is-min) .v-chat{display:flex}
-  .stage.is-live:not(.is-min) .v-top,.stage.is-live:not(.is-min) .v-full{top:calc(max(5%,env(safe-area-inset-top,0px) + 8px))}
-  .stage.is-live:not(.is-min) .stage-foot{flex:none;gap:8px;align-items:center;padding:7px 14px calc(7px + env(safe-area-inset-bottom,0px))}
-  .stage.is-live:not(.is-min) .stage-foot .fine{margin:0;max-width:46ch;font-size:.6875rem;line-height:1.35;color:rgba(255,255,255,.66)}
-  html:has(.stage.is-live:not(.is-min)){overflow:hidden}
-  html:has(.stage.is-live:not(.is-min)) .cookie-note{z-index:89}
+  .vstage.is-live:not(.is-min){position:fixed;inset:0;z-index:88;display:flex;flex-direction:column;gap:0;height:100vh;height:100dvh;background:#000}
+  .show-wrap .vstage.is-live:not(.is-min) .player{flex:1 1 auto;min-height:0;display:flex;justify-content:center;width:100%;max-width:none;max-height:none;margin:0;aspect-ratio:auto;border-radius:0;box-shadow:none;background:#000}
+  .show-wrap .vstage.is-live:not(.is-min) .screen{width:auto;height:100%;max-width:100%;aspect-ratio:9/16;border-radius:0}
+  .vstage.is-live:not(.is-min) .v-chat{display:flex}
+  .vstage.is-live:not(.is-min) .v-top,.vstage.is-live:not(.is-min) .v-full{top:calc(max(5%,env(safe-area-inset-top,0px) + 8px))}
+  .vstage.is-live:not(.is-min) .vstage-foot{flex:none;gap:8px;align-items:center;padding:7px 14px calc(7px + env(safe-area-inset-bottom,0px))}
+  .vstage.is-live:not(.is-min) .vstage-foot .fine{margin:0;max-width:46ch;font-size:.6875rem;line-height:1.35;color:rgba(255,255,255,.66)}
+  html:has(.vstage.is-live:not(.is-min)){overflow:hidden}
+  html:has(.vstage.is-live:not(.is-min)) .cookie-note{z-index:89}
 }
 /* Sælgeren øverst i videoen er en knap, der åbner panelet om sælgeren. */
 .v-seller-btn{display:flex;align-items:center;gap:2cqw;min-width:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;border-radius:99px}
@@ -2680,7 +2680,7 @@ html:has(.stage.is-full) .cookie-note{z-index:89}
 .v-pill{display:none;align-items:center;gap:1.4cqw;min-height:max(32px,7.4cqw);padding:0 max(12px,3cqw);border-radius:99px;border:1px solid rgba(255,255,255,.28);background:rgba(0,0,0,.46);color:#fff;font:600 max(13px,3cqw)/1 var(--sans);cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);-webkit-tap-highlight-color:transparent}
 .v-pill b{font-family:var(--mono);font-weight:500;font-variant-numeric:tabular-nums;opacity:.85}
 .v-pill:focus-visible{outline:2px solid #fff;outline-offset:2px}
-.stage.is-full .v-pill{display:inline-flex}
+.vstage.is-full .v-pill{display:inline-flex}
 @media (max-width:820px){.v-pill{display:inline-flex}}
 /* Panelet, der glider op fra bunden af videoen. */
 .v-sheet-bg{position:absolute;inset:0;z-index:19;background:rgba(5,4,6,.5);animation:sheetBg .18s ease both}
@@ -2696,4 +2696,4 @@ html:has(.stage.is-full) .cookie-note{z-index:89}
 @keyframes sheetUp{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
 @keyframes sheetBg{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.v-sheet,.v-sheet-bg{animation:none}}
-@media (max-width:820px){.show-center>.stage{order:1}}
+@media (max-width:820px){.show-center>.vstage{order:1}}
