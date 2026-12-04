@@ -11,6 +11,8 @@ export function ScreenTop({
   viewers,
   guests,
   action,
+  onSeller,
+  badges,
 }: {
   handle: string;
   avatarPath?: string | null;
@@ -21,22 +23,37 @@ export function ScreenTop({
   guests?: { handle: string; avatar_path: string | null }[];
   /** Fx "Følg" ved siden af navnet (kun for seerne). */
   action?: ReactNode;
+  /** Et tryk på sælgeren åbner oplysningerne om sælgeren (kun for seerne). */
+  onSeller?: () => void;
+  /** Ekstra knapper ved siden af LIVE og seertallet (fx "Varer"). */
+  badges?: ReactNode;
 }) {
+  const who = (
+    <>
+      <Avatar handle={handle} path={avatarPath} />
+      {guests?.length ? (
+        <span className="v-guests" aria-hidden="true">
+          {guests.map((g) => (
+            <Avatar key={g.handle} handle={g.handle} path={g.avatar_path} />
+          ))}
+        </span>
+      ) : null}
+      <span className="v-who">
+        {guests?.length ? `${handle} + ${guests.map((g) => g.handle).join(" + ")}` : handle}
+        {guests?.length ? <small>Sælger sammen</small> : area ? <small>{area}</small> : null}
+      </span>
+    </>
+  );
   return (
     <div className="v-top">
       <div className="v-seller">
-        <Avatar handle={handle} path={avatarPath} />
-        {guests?.length ? (
-          <span className="v-guests" aria-hidden="true">
-            {guests.map((g) => (
-              <Avatar key={g.handle} handle={g.handle} path={g.avatar_path} />
-            ))}
-          </span>
-        ) : null}
-        <span className="v-who">
-          {guests?.length ? `${handle} + ${guests.map((g) => g.handle).join(" + ")}` : handle}
-          {guests?.length ? <small>Sælger sammen</small> : area ? <small>{area}</small> : null}
-        </span>
+        {onSeller ? (
+          <button className="v-seller-btn" type="button" onClick={onSeller} aria-label={`Om sælgeren ${handle}`}>
+            {who}
+          </button>
+        ) : (
+          who
+        )}
         {action}
       </div>
       {live ? (
@@ -49,6 +66,7 @@ export function ScreenTop({
             <IconEye />
             {viewers}
           </span>
+          {badges}
         </div>
       ) : null}
     </div>

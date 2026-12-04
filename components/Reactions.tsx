@@ -359,7 +359,7 @@ export default function Reactions({
     const onUp = (e: PointerEvent) => {
       if (e.button !== 0) return;
       const target = e.target as Element | null;
-      if (target?.closest("button,a,input,textarea,select,label,.v-card,.v-top,.v-chat,.v-full,.pip-row,.rx-panel,.rx-rail,.start-audio,.pre-live")) {
+      if (target?.closest("button,a,input,textarea,select,label,.v-card,.v-top,.v-chat,.v-full,.v-sheet,.v-sheet-bg,.pip-row,.rx-panel,.rx-rail,.start-audio,.pre-live")) {
         last.t = 0;
         return;
       }

@@ -10,7 +10,8 @@ import SellerFacts from "@/components/SellerFacts";
 import type { BundleTiers } from "@/lib/pricing";
 import Chat from "@/components/Chat";
 import LiveChat from "@/components/LiveChat";
-import { FullscreenButton, useFullscreen } from "@/components/Fullscreen";
+import { FullscreenButton, useStage } from "@/components/Fullscreen";
+import VideoSheet from "@/components/VideoSheet";
 import { IconBox, IconShare, IconShieldCheck } from "@/components/Icons";
 import { ViewerVideo } from "@/components/LiveVideo";
 import FollowButton from "@/components/FollowButton";
@@ -110,12 +111,13 @@ export default function ShowClient(props: Props) {
   const [busy, setBusy] = useState(false);
 
   const live = show.status === "live";
-  // Fuld skærm findes kun, mens showet er live.
-  const fs = useFullscreen();
-  const exitFull = fs.exit;
+  // På telefon fylder videoen hele skærmen, mens showet er live. Varer, sælger og maks-bud åbnes som paneler i videoen.
+  const stage = useStage(live);
+  const [sheet, setSheet] = useState<"items" | "seller" | "maxbid" | null>(null);
+  const closeSheet = useCallback(() => setSheet(null), []);
   useEffect(() => {
-    if (!live) exitFull();
-  }, [live, exitFull]);
+    if (!live) setSheet(null);
+  }, [live]);
   const current = items.find((i) => i.id === show.current_item_id) ?? null;
   const rushing = Boolean(current?.rush_ends_at || (current?.auction_ends_at && current.status === "live"));
   const hasCountdown = show.status === "planned" && Boolean(show.countdown_to);
@@ -361,6 +363,92 @@ export default function ShowClient(props: Props) {
   const forSaleCount = ended ? items.filter((i) => i.status === "unsold" && i.for_sale).length : 0;
   const currentImg = current ? itemImage(current) : null;
 
+  const maxBidOpen = Boolean(live && auction && auction.status !== "sold" && auction.status !== "unsold" && (bidLeft === null || bidLeft > 0));
+  // De samme stykker bruges i siden og i panelerne i videoen.
+  const sellerInfo = (
+    <>
+      <div className="seller-row">
+        <Avatar handle={handle} path={props.seller.avatar_path} />
+        <div>
+          <strong>{handle}</strong>
+          <span className="muted" style={{ fontSize: ".875rem" }}>
+            {[props.seller.display_name, props.seller.area].filter(Boolean).join(" · ") || "Sælger på Relived"}
+          </span>
+        </div>
+      </div>
+      <FollowButton sellerId={props.seller.id} handle={handle} next={`/live/${handle}`} className="btn btn-ivory btn-sm" />
+      <SellerFacts seller={props.seller} bundle={props.bundle} level={props.sellerLevel} />
+      {guests.length ? (
+        <div className="show-guests">
+          <span className="label">Sælger sammen med</span>
+          {guests.map((g) => (
+            <Link key={g.id} className="show-guest" href={`/live/${g.handle}`}>
+              <Avatar handle={g.handle} path={g.avatar_path} size={30} />
+              <span>
+                <b>@{g.handle}</b>
+                {g.display_name ? <span className="muted"> · {g.display_name}</span> : null}
+              </span>
+            </Link>
+          ))}
+        </div>
+      ) : null}
+      <button className="btn btn-line btn-sm" type="button" onClick={share} style={{ alignSelf: "flex-start" }}>
+        Del showet
+      </button>
+    </>
+  );
+  const lotsList = (
+    <>
+      {items.length ? (
+        <ul className="lots">
+          {items.map((it, n) => {
+            const img = itemImage(it);
+            return (
+              <li key={it.id} className={`lot${it.id === show.current_item_id ? " is-now" : ""}`}>
+                {img ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img className="lot-img" src={img} alt="" loading="lazy" />
+                ) : (
+                  <span className="lot-n" style={{ background: gradFor(it.id) }} aria-hidden="true">
+                    {String(n + 1).padStart(2, "0")}
+                  </span>
+                )}
+                <div style={{ minWidth: 0 }}>
+                  {/* Under showet bliver man på siden; før og efter kan man åbne tingens egen side. */}
+                  <strong>{live ? it.name : <Link href={itemHref(it)}>{it.name}</Link>}</strong>
+                  <span>{itemMeta(it) || " "}</span>
+                  {ownerOf(it) ? <span className="lot-owner">fra @{ownerOf(it)}</span> : null}
+                </div>
+                <div className="lot-r">
+                  <span className="price">
+                    {isAuction(it) && it.status === "live" && it.high_bid
+                      ? `bud ${kr(it.high_bid)}`
+                      : isAuction(it) && it.status !== "sold" && !(ended && it.for_sale)
+                        ? `fra ${kr(it.price)}`
+                        : kr(soldPrice(it))}
+                  </span>
+                  <LotChip item={it} mine={isMineItem(it)} ended={ended} />
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className="muted" style={{ fontSize: ".875rem" }}>Sælgeren har ikke lagt varer ind endnu.</p>
+      )}
+    </>
+  );
+  const shipNote = (
+    <>
+      <IconBox />
+      <span>
+        {multi
+          ? "Alt, du køber, bliver samlet under Mine køb. Du får én pakke fra hver sælger i showet."
+          : `Alt, du køber hos ${handle}, bliver samlet under Mine køb, så det kan sendes i én pakke.`}
+      </span>
+    </>
+  );
+
   return (
     <div className="wrap">
       <nav className="crumbs show-crumbs" aria-label="Brødkrummer" style={{ paddingTop: 22 }}>
@@ -373,34 +461,7 @@ export default function ShowClient(props: Props) {
       <div className="show-wrap">
         <aside className="show-side left" aria-label="Om showet">
           <div className="box seller-box">
-            <div className="seller-row">
-              <Avatar handle={handle} path={props.seller.avatar_path} />
-              <div>
-                <strong>{handle}</strong>
-                <span className="muted" style={{ fontSize: ".875rem" }}>
-                  {[props.seller.display_name, props.seller.area].filter(Boolean).join(" · ") || "Sælger på Relived"}
-                </span>
-              </div>
-            </div>
-            <FollowButton sellerId={props.seller.id} handle={handle} next={`/live/${handle}`} className="btn btn-ivory btn-sm" />
-            <SellerFacts seller={props.seller} bundle={props.bundle} level={props.sellerLevel} />
-            {guests.length ? (
-              <div className="show-guests">
-                <span className="label">Sælger sammen med</span>
-                {guests.map((g) => (
-                  <Link key={g.id} className="show-guest" href={`/live/${g.handle}`}>
-                    <Avatar handle={g.handle} path={g.avatar_path} size={30} />
-                    <span>
-                      <b>@{g.handle}</b>
-                      {g.display_name ? <span className="muted"> · {g.display_name}</span> : null}
-                    </span>
-                  </Link>
-                ))}
-              </div>
-            ) : null}
-            <button className="btn btn-line btn-sm" type="button" onClick={share} style={{ alignSelf: "flex-start" }}>
-              Del showet
-            </button>
+            {sellerInfo}
           </div>
           <div className="box" id="i-showet">
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 6 }}>
@@ -409,52 +470,9 @@ export default function ShowClient(props: Props) {
                 {items.length} {vareOrd(items.length)}{soldCount ? ` · ${soldCount} solgt` : ""}
               </span>
             </div>
-            {items.length ? (
-              <ul className="lots">
-                {items.map((it, n) => {
-                  const img = itemImage(it);
-                  return (
-                    <li key={it.id} className={`lot${it.id === show.current_item_id ? " is-now" : ""}`}>
-                      {img ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img className="lot-img" src={img} alt="" loading="lazy" />
-                      ) : (
-                        <span className="lot-n" style={{ background: gradFor(it.id) }} aria-hidden="true">
-                          {String(n + 1).padStart(2, "0")}
-                        </span>
-                      )}
-                      <div style={{ minWidth: 0 }}>
-                        {/* Under showet bliver man på siden; før og efter kan man åbne tingens egen side. */}
-                        <strong>{live ? it.name : <Link href={itemHref(it)}>{it.name}</Link>}</strong>
-                        <span>{itemMeta(it) || " "}</span>
-                        {ownerOf(it) ? <span className="lot-owner">fra @{ownerOf(it)}</span> : null}
-                      </div>
-                      <div className="lot-r">
-                        <span className="price">
-                          {isAuction(it) && it.status === "live" && it.high_bid
-                            ? `bud ${kr(it.high_bid)}`
-                            : isAuction(it) && it.status !== "sold" && !(ended && it.for_sale)
-                              ? `fra ${kr(it.price)}`
-                              : kr(soldPrice(it))}
-                        </span>
-                        <LotChip item={it} mine={isMineItem(it)} ended={ended} />
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            ) : (
-              <p className="muted" style={{ fontSize: ".875rem" }}>Sælgeren har ikke lagt varer ind endnu.</p>
-            )}
+            {lotsList}
           </div>
-          <div className="box ship-note">
-            <IconBox />
-            <span>
-              {multi
-                ? "Alt, du køber, bliver samlet under Mine køb. Du får én pakke fra hver sælger i showet."
-                : `Alt, du køber hos ${handle}, bliver samlet under Mine køb, så det kan sendes i én pakke.`}
-            </span>
-          </div>
+          <div className="box ship-note">{shipNote}</div>
           <ReportButton type="show" id={show.id} className="show-report" />
         </aside>
 
@@ -467,7 +485,8 @@ export default function ShowClient(props: Props) {
               </span>
             ) : null}
           </h1>
-          <div className={fs.full ? "player is-full" : "player"}>
+          <div className={stage.cls}>
+          <div className="player">
             <div className="screen">
               {live && video ? (
                 <ViewerVideo
@@ -496,6 +515,21 @@ export default function ShowClient(props: Props) {
                 action={
                   live ? (
                     <FollowButton sellerId={props.seller.id} handle={handle} next={`/live/${handle}`} className="v-follow" compact onFollowed={onFollowed} />
+                  ) : null
+                }
+                onSeller={live ? () => setSheet("seller") : undefined}
+                badges={
+                  live ? (
+                    <>
+                      <button className="v-pill" type="button" onClick={() => setSheet("items")}>
+                        Varer <b>{items.length}</b>
+                      </button>
+                      {maxBidOpen && stage.full && me?.id !== auction?.seller_id ? (
+                        <button className="v-pill" type="button" onClick={() => setSheet("maxbid")}>
+                          Maks-bud
+                        </button>
+                      ) : null}
+                    </>
                   ) : null
                 }
               />
@@ -549,7 +583,7 @@ export default function ShowClient(props: Props) {
 
               {live ? (
                 <>
-                  <FullscreenButton full={fs.full} onClick={fs.toggle} />
+                  <FullscreenButton full={stage.full} onClick={stage.toggle} close />
                   <LiveChat showId={show.id} messages={messages} me={me} loginHref={loginHref} />
                   {current && sold && (isMine || leading) ? (
                     <div className="v-flag">{auction ? "Du vandt budsalget!" : "Du købte den!"}</div>
@@ -608,25 +642,49 @@ export default function ShowClient(props: Props) {
                   {video ? (
                     <Reactions room={room} role="viewer" hostIdentity={`seller:${props.seller.id}`} loggedIn={Boolean(me)} loginHref={loginHref} />
                   ) : null}
+                  {sheet === "items" ? (
+                    <VideoSheet title={`Varer i showet · ${items.length}`} onClose={closeSheet}>
+                      {lotsList}
+                      <div className="ship-note v-sheet-note">{shipNote}</div>
+                      <Link className="btn btn-line btn-block" href="/kurv">Mine køb</Link>
+                    </VideoSheet>
+                  ) : sheet === "seller" ? (
+                    <VideoSheet title={show.title} onClose={closeSheet}>
+                      <div className="seller-box">
+                        {sellerInfo}
+                        <Link className="btn btn-line btn-sm" href={`/profil/${handle}`} style={{ alignSelf: "flex-start" }}>
+                          Se {handle}s profil og opslag
+                        </Link>
+                        <ReportButton type="show" id={show.id} className="show-report" />
+                      </div>
+                    </VideoSheet>
+                  ) : sheet === "maxbid" && maxBidOpen && auction ? (
+                    <VideoSheet title="Maks-bud" onClose={closeSheet}>
+                      <MaxBid key={auction.id} item={auction} loginHref={loginHref} compact />
+                    </VideoSheet>
+                  ) : null}
                 </>
               ) : null}
             </div>
           </div>
-          {pushAsk ? (
-            <div className="show-push">
-              <PushOffer handle={handle} />
+          {pushAsk || live ? (
+            <div className="stage-foot">
+              {pushAsk ? (
+                <div className="show-push">
+                  <PushOffer handle={handle} />
+                </div>
+              ) : null}
+              {live ? (
+                <p className="fine" style={{ textAlign: "center" }}>
+                  {auction
+                    ? "Dit bud er bindende. Vinder du, lander varen under Mine køb, og du betaler inden 3 dage."
+                    : "Når du køber, vises dit brugernavn i chatten. Du betaler samlet under Mine køb inden 3 dage."}
+                </p>
+              ) : null}
             </div>
           ) : null}
-          {live && auction && auction.status !== "sold" && auction.status !== "unsold" && (bidLeft === null || bidLeft > 0) ? (
-            <MaxBid key={auction.id} item={auction} loginHref={loginHref} compact />
-          ) : null}
-          {live ? (
-            <p className="fine" style={{ textAlign: "center" }}>
-              {auction
-                ? "Dit bud er bindende. Vinder du, lander varen under Mine køb, og du betaler inden 3 dage."
-                : "Når du køber, vises dit brugernavn i chatten. Du betaler samlet under Mine køb inden 3 dage."}
-            </p>
-          ) : null}
+          </div>
+          {maxBidOpen && auction && !stage.full ? <MaxBid key={auction.id} item={auction} loginHref={loginHref} compact /> : null}
         </div>
 
         <aside className={live ? "show-side chat-in-video" : "show-side"} aria-label="Chat">
