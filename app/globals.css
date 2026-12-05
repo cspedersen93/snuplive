@@ -2709,3 +2709,15 @@ html:has(.vstage.is-full) .modal{z-index:89}
   html:has(.vstage.is-live:not(.is-min)) .modal{z-index:89}
 }
 .studio-foot .ctrl{width:100%;max-width:520px;margin-inline:auto}
+
+/* Før showet: når kameraet er tændt, ligger tjeklisten og nedtællingen nederst, så sælgeren kan se sig selv bag dem.
+   Lys- og lydtjekket står i tjeklisten (components/useCameraCheck.ts). */
+.pre-live.see-me{justify-content:flex-end;padding-bottom:28px;background:linear-gradient(to top,rgba(8,6,10,.9) 0,rgba(8,6,10,.66) 36%,rgba(8,6,10,0) 62%);-webkit-backdrop-filter:none;backdrop-filter:none}
+.pre-live.see-me .cd-big{font-size:min(13cqw,64px)}
+.pre-live.see-me .count{position:absolute;left:0;right:0;top:36%;text-shadow:0 4px 28px rgba(0,0,0,.7)}
+.pre-live.see-me>strong,.pre-live.see-me>span{text-shadow:0 1px 10px rgba(0,0,0,.6)}
+.checks li.warn::before{content:"!";color:var(--amber)}
+.checks li.tip{font-size:.8125rem;line-height:1.35;max-width:30ch;margin-inline:auto;color:var(--amber)}
+.checks li.tip::before{content:none}
+.mic-meter{flex:none;width:44px;height:6px;border-radius:99px;background:rgba(255,255,255,.22);overflow:hidden}
+.mic-meter i{display:block;height:100%;border-radius:99px;background:var(--mint);transition:width .12s linear}

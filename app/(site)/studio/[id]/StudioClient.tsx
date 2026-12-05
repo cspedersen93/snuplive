@@ -32,6 +32,7 @@ import StudioTour from "./StudioTour";
 import Reactions from "@/components/Reactions";
 import { FullscreenButton, useStage } from "@/components/Fullscreen";
 import VideoSheet from "@/components/VideoSheet";
+import { LIGHT_TEXT, useLight, useMicCheck, type Light } from "@/components/useCameraCheck";
 import BigChat, { CHAT_SIZES, CHAT_SIZE_KEY, readChatSize, type ChatSize } from "@/components/BigChat";
 import { useWakeLock } from "@/components/useWakeLock";
 import { COUNTDOWN_MINUTES, countingDown, mmss } from "@/lib/countdown";
@@ -82,6 +83,25 @@ interface Props {
 }
 
 /** Kortet nederst på kameraet. Værten kan swipe for at skifte ting; gæsten ser bare, hvad der vises. */
+/** Lys og lyd i tjeklisten, før man går live. Kun råd: knappen "Gå live nu" virker uanset. */
+function CamChecks({ light, mic }: { light: Light | null; mic: { level: number; heard: boolean; muted: boolean } }) {
+  const tip = light ? LIGHT_TEXT[light].tip : null;
+  return (
+    <>
+      <li className={light === null ? "wait" : light === "ok" ? "" : "warn"}>{light === null ? "Tjekker lyset …" : LIGHT_TEXT[light].short}</li>
+      {tip ? <li className="tip">{tip}</li> : null}
+      <li className={mic.muted ? "warn" : mic.heard ? "" : "wait"}>
+        {mic.muted ? "Mikrofonen er slukket" : mic.heard ? "Lyden virker" : "Sig noget, så tjekker vi lyden"}
+        {mic.muted ? null : (
+          <span className="mic-meter" aria-hidden="true">
+            <i style={{ width: `${Math.round(mic.level * 100)}%` }} />
+          </span>
+        )}
+      </li>
+    </>
+  );
+}
+
 function NowCard({ swipe, children, ...rest }: React.ComponentProps<typeof SwipeCard> & { swipe: boolean }) {
   if (swipe) return <SwipeCard {...rest}>{children}</SwipeCard>;
   return <div className="v-card">{children}</div>;
@@ -157,6 +177,18 @@ export default function StudioClient(props: Props) {
 
   const live = show.status === "live";
   const ended = show.status === "ended";
+  // Lys og lyd: før showet et tjek i tjeklisten, under showet en besked, hvis lyset bliver dårligt.
+  const checking = !live && !ended && cameraOn && cameraReady && !out;
+  const light = useLight(room, checking ? 1000 : live && cameraOn && cameraReady && !out ? 4000 : null);
+  const mic = useMicCheck(room, checking);
+  const lightWarned = useRef(0);
+  useEffect(() => {
+    if (!live || !light || light === "ok" || Date.now() - lightWarned.current < 5 * 60_000) return;
+    lightWarned.current = Date.now();
+    toast(`${LIGHT_TEXT[light].short}. ${LIGHT_TEXT[light].tip ?? ""}`.trim());
+  }, [live, light]);
+  // Når kameraet er tændt, ligger teksten før showet nederst, så man kan se sig selv bag den.
+  const preCls = checking ? "pre-live see-me" : "pre-live";
   // På telefon fylder videoen hele skærmen, mens showet er live, med styreknapperne lige under.
   const stage = useStage(live && !out);
   useEffect(() => {
@@ -896,7 +928,7 @@ export default function StudioClient(props: Props) {
                   <Link className="btn btn-red btn-sm" href="/studio">Til mine shows</Link>
                 </div>
               ) : !live && !ended && !isHost ? (
-                <div className="pre-live">
+                <div className={preCls}>
                   <strong style={{ fontSize: "1.25rem" }}>Du er gæst hos @{host.handle}</strong>
                   {!cameraOn ? (
                     <>
@@ -907,7 +939,8 @@ export default function StudioClient(props: Props) {
                     </>
                   ) : (
                     <ul className="checks">
-                      <li className={cameraReady ? "" : "wait"}>{cameraReady ? "Kamera og mikrofon virker" : "Venter på kameraet …"}</li>
+                      <li className={cameraReady ? "" : "wait"}>{cameraReady ? "Kameraet virker" : "Venter på kameraet …"}</li>
+                      {checking ? <CamChecks light={light} mic={mic} /> : null}
                       <li className={queued.some(mine) ? "" : "wait"}>{queued.some(mine) ? `${queued.filter(mine).length} af dine varer i køen` : "Læg dine varer i køen"}</li>
                       <li className="wait">Venter på, at @{host.handle} går live …</li>
                     </ul>
@@ -915,7 +948,7 @@ export default function StudioClient(props: Props) {
                   {videoErr ? <span className="err-msg" role="alert">{videoErr}</span> : null}
                 </div>
               ) : !live && !ended ? (
-                <div className="pre-live">
+                <div className={preCls}>
                   {count !== null ? (
                     <div className="count" aria-live="assertive">{count}</div>
                   ) : counting && countLeft !== null ? (
@@ -927,6 +960,11 @@ export default function StudioClient(props: Props) {
                           ? "Seerne ser nedtællingen, og chatten er åben. Ingen kan se dit kamera endnu."
                           : "Tænd kameraet, så du går live af dig selv, når tiden er gået."}
                       </span>
+                      {checking ? (
+                        <ul className="checks">
+                          <CamChecks light={light} mic={mic} />
+                        </ul>
+                      ) : null}
                       {waitTrack ? (
                         <span className="wm-now">
                           <span className="wm-bars" aria-hidden="true"><i /><i /><i /></span>
@@ -961,7 +999,8 @@ export default function StudioClient(props: Props) {
                     <>
                       <strong style={{ fontSize: "1.25rem" }}>Klar til at gå live?</strong>
                       <ul className="checks">
-                        <li className={cameraReady ? "" : "wait"}>{cameraReady ? "Kamera og mikrofon virker" : "Venter på kameraet …"}</li>
+                        <li className={cameraReady ? "" : "wait"}>{cameraReady ? "Kameraet virker" : "Venter på kameraet …"}</li>
+                        {checking ? <CamChecks light={light} mic={mic} /> : null}
                         <li className={queued.length ? "" : "wait"}>{queued.length ? `${queued.length} ${vareOrd(queued.length)} i køen` : "Læg varer i køen"}</li>
                       </ul>
                       <button className="btn btn-red" type="button" disabled={!cameraReady || busy} onClick={() => setCount(3)}>
