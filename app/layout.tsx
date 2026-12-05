@@ -8,6 +8,7 @@ import SiteAnalytics from "@/components/SiteAnalytics";
 import SupportChat from "@/components/SupportChat";
 import Toaster from "@/components/Toaster";
 import AppSetup from "@/components/app/AppSetup";
+import AuthKeep from "@/components/AuthKeep";
 import { SITE_URL } from "@/lib/env";
 import { APPLE_STARTUP } from "@/lib/splash";
 
@@ -55,6 +56,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <AppSetup />
+        <AuthKeep />
         {children}
         <SupportChat />
         <CookieNotice />
