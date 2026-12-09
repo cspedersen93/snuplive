@@ -140,7 +140,8 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     description: (
       `${name} sælger ${d.show ? category(d.show.category).label.toLowerCase() : "brugte varer"}` +
       `${d.seller.area ? ` fra ${d.seller.area}` : ""} live på Relived. ` +
-      (d.show?.status === "planned"
+      // Et planlagt show, der ikke blev til noget, må ikke stå som "næste show" i Google.
+      (d.show?.status === "planned" && d.show.starts_at && new Date(d.show.starts_at).getTime() > Date.now()
         ? `Næste show: ${d.show.title}, ${when(d.show.starts_at).toLowerCase()}.`
         : "Følg med, og få besked, når næste show starter.")
     ).slice(0, 155),

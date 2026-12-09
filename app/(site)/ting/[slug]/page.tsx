@@ -18,7 +18,7 @@ import { category, clock, dayLabel, kr, usedPhrase } from "@/lib/format";
 import { clipUrl, itemImages } from "@/lib/images";
 import { idFromSlug, itemHref, itemSlug, itemState, type ItemState } from "@/lib/items";
 import { isAuction, soldPrice } from "@/lib/auction";
-import { bundleText, DELIVERY, hasBundle, PICKUP_CATEGORIES } from "@/lib/pricing";
+import { bundleText, DELIVERY, hasBundle, itemParcel, PARCELS, PICKUP_CATEGORIES } from "@/lib/pricing";
 import { fetchBundle } from "@/lib/bundles";
 import { fetchFeed } from "@/lib/queries";
 import { createPublicClient } from "@/lib/supabase/public";
@@ -109,10 +109,12 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
             ? "Budsalg live nu"
             : "Sælgeren er live nu"
           : "Se lignende varer";
-  const title = `${it.name} – ${usedPhrase(cat)}, ${kr(it.price)}`;
+  // Titlen skal have "brugt" og prisen med, også når varens navn er langt: først den lange udgave, så de kortere.
+  const used = usedPhrase(cat).split(" ")[0].replace(/^brugte$/, "brugt");
+  const title = [`${it.name} – ${usedPhrase(cat)}, ${kr(it.price)}`, `${it.name} – ${used}, ${kr(it.price)}`, `${it.name} – ${used}`].find((t) => t.length <= 48);
   const images = itemImages(it);
   return {
-    title: title.length <= 48 ? title : it.name.slice(0, 48),
+    title: title ?? it.name.slice(0, 48),
     description: `${it.name}${meta ? ` (${meta})` : ""} ${bid ? "fra" : "til"} ${kr(it.price)} hos ${it.seller?.handle}. ${where}. Beskyttet betaling på Relived.`.slice(0, 155),
     alternates: { canonical: itemHref(it) },
     // Solgte og fjernede ting skal ikke ligge i Google.
@@ -159,6 +161,26 @@ export default async function ItemPage({ params }: Params) {
         : state === "sold"
           ? "https://schema.org/SoldOut"
           : "https://schema.org/Discontinued";
+  // Fragt og returret til Google, som de står i handelsbetingelserne (§ 7): privat salg har ingen fortrydelsesret,
+  // køb hos en erhvervssælger har 14 dage, og køberen betaler selv returfragten.
+  const business = seller.seller_type === "business";
+  const shippingDetails = d.pickupOnly
+    ? null
+    : {
+        "@type": "OfferShippingDetails",
+        shippingRate: { "@type": "MonetaryAmount", value: PARCELS[itemParcel(it, show.category)].price, currency: "DKK" },
+        shippingDestination: { "@type": "DefinedRegion", addressCountry: "DK" },
+      };
+  const returnPolicy = business
+    ? {
+        "@type": "MerchantReturnPolicy",
+        applicableCountry: "DK",
+        returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
+        merchantReturnDays: 14,
+        returnMethod: "https://schema.org/ReturnByMail",
+        returnFees: "https://schema.org/ReturnFeesCustomerResponsibility",
+      }
+    : { "@type": "MerchantReturnPolicy", applicableCountry: "DK", returnPolicyCategory: "https://schema.org/MerchantReturnNotPermitted" };
   const ld = {
     "@context": "https://schema.org",
     "@graph": [
@@ -176,7 +198,9 @@ export default async function ItemPage({ params }: Params) {
           priceCurrency: "DKK",
           availability,
           itemCondition: "https://schema.org/UsedCondition",
-          seller: { "@type": "Person", name: seller.handle },
+          seller: business && seller.business_name ? { "@type": "Organization", name: seller.business_name } : { "@type": "Person", name: seller.handle },
+          ...(shippingDetails ? { shippingDetails } : {}),
+          hasMerchantReturnPolicy: returnPolicy,
         },
       },
       {

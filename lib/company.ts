@@ -12,6 +12,12 @@ export const COMPANY = {
   // Firmaets telefon. Står kun på Om Relived og i handelsbetingelserne, ikke i bunden af siden.
   phone: "30 20 14 72",
   phoneHref: "tel:+4530201472",
+  // Reliveds profiler andre steder (Facebook, Instagram, TikTok, LinkedIn, Trustpilot), adskilt med komma.
+  // Sættes i Vercel som NEXT_PUBLIC_COMPANY_SOCIAL. Google bruger dem til at koble navnet Relived til profilerne.
+  social: (clean(process.env.NEXT_PUBLIC_COMPANY_SOCIAL) ?? "")
+    .split(",")
+    .map((u) => u.trim())
+    .filter((u) => /^https:\/\//.test(u)),
 };
 
 /** "Relived ApS · CVR 12345678 · Vej 1, 2650 Hvidovre", uden de dele, der ikke er udfyldt endnu. */

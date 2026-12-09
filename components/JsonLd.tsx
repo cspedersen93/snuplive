@@ -32,6 +32,7 @@ export function orgLd() {
     url: `${SITE_URL}/`,
     logo: { "@type": "ImageObject", url: `${SITE_URL}/img/logo.png`, width: 1000, height: 362 },
     email: COMPANY.email,
+    ...(COMPANY.social.length ? { sameAs: COMPANY.social } : {}),
     ...(COMPANY.cvr ? { vatID: `DK${COMPANY.cvr}`, identifier: { "@type": "PropertyValue", propertyID: "CVR", value: COMPANY.cvr } } : {}),
     ...(m ? { address: { "@type": "PostalAddress", streetAddress: m[1], postalCode: m[2], addressLocality: m[3], addressCountry: "DK" } } : {}),
     contactPoint: { "@type": "ContactPoint", contactType: "customer support", email: COMPANY.email, availableLanguage: ["da", "en"] },

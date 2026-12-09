@@ -5,6 +5,8 @@ import { IconCamera, IconChat, IconShield, IconShieldCheck, IconStar, IconUser }
 import ShowCard from "@/components/ShowCard";
 import SupportLink from "@/components/SupportLink";
 import { COMPANY } from "@/lib/company";
+import JsonLd, { orgLd } from "@/components/JsonLd";
+import { SITE_URL } from "@/lib/env";
 import { DELIVERY, PARCELS } from "@/lib/pricing";
 import { feeFreeState } from "@/lib/feeFree";
 import { inBeta } from "@/lib/launch";
@@ -46,6 +48,16 @@ export default async function English() {
   const test = paymentsAreTest();
   return (
     <div lang="en">
+      {/* Fortæller Google, at denne side er på engelsk, og hvem der står bag. */}
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@graph": [
+            orgLd(),
+            { "@type": "WebPage", "@id": `${SITE_URL}/en`, url: `${SITE_URL}/en`, name: "Relived in English", inLanguage: "en", publisher: { "@id": `${SITE_URL}/#organisation` } },
+          ],
+        }}
+      />
       <section className="phero" aria-labelledby="h-en">
         <div className="wrap">
           <nav className="crumbs" aria-label="Breadcrumbs">

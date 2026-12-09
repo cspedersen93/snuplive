@@ -23,6 +23,7 @@ import { campaignFlags } from "@/lib/campaignFlags";
 import { campaignState } from "@/lib/campaigns";
 import { inBeta, launched } from "@/lib/launch";
 import { opening } from "@/lib/opening";
+import { feeFreeDay, feeFreeState } from "@/lib/feeFree";
 import { SITE_URL } from "@/lib/env";
 import { clock, dayLabel } from "@/lib/format";
 import { itemImage, showImage } from "@/lib/images";
@@ -40,13 +41,18 @@ type Tile = { kind: "show"; show: ShowWithSeller } | { kind: "item"; item: FeedI
 
 export const revalidate = 30;
 
-export const metadata: Metadata = {
-  title: { absolute: "Køb og sælg second hand live på video | Relived" },
-  description:
-    "Køb second hand live: se tøjet, tasken eller lampen på video, spørg sælgeren i chatten, og køb med ét tryk. Sælgeren får først pengene, når du har varen.",
-  openGraph: og("/", { title: "Second hand, du kan se live, før du køber" }),
-  alternates: { canonical: "/", languages: { "da-DK": "/", en: "/en", "x-default": "/" } },
-};
+// Folk søger på "brugt" langt oftere end på "second hand" (Search Console, december 2026), så "brugt" står først.
+// Mens gratis-kampagnen kører, står den i beskrivelsen i Google. Slutdatoen kommer fra Backoffice.
+export async function generateMetadata(): Promise<Metadata> {
+  const free = await feeFreeState();
+  const tail = free.active && free.until ? `0 kr i gebyr til og med ${feeFreeDay(free.until)}.` : "Sælgeren får først pengene, når du har varen.";
+  return {
+    title: { absolute: "Køb og sælg brugt live på video – second hand | Relived" },
+    description: `Se brugte varer live på video, spørg sælgeren i chatten, og køb med ét tryk. ${tail}`,
+    openGraph: og("/", { title: "Second hand, du kan se live, før du køber" }),
+    alternates: { canonical: "/", languages: { "da-DK": "/", en: "/en", "x-default": "/" } },
+  };
+}
 
 export default async function Forside() {
   const [{ live, upcoming }, upcomingItems, auctions, forSale, flags, reused, open] = await Promise.all([

@@ -577,9 +577,9 @@ export const GUIDES: Guide[] = [
     slug: "skat-ved-salg-af-brugt-toej",
     audience: "Sælger",
     keyword: "skat ved salg af brugt tøj",
-    title: "Skat ved salg af brugt tøj: det skal du vide | Relived",
+    title: "Skat af brugt tøj: skal du betale, når du sælger? | Relived",
     description:
-      "Skat ved salg af brugt tøj: sælger du dit eget tøj, skal du som regel ikke betale. Se, hvornår du skal, og hvad platforme indberetter.",
+      "Sælger du dit eget brugte tøj, skal du som regel ikke betale skat. Se, hvornår du skal, hvad markedspladser indberetter til Skattestyrelsen, og tre eksempler.",
     h1: "Skat ved salg af brugt tøj: skal du betale noget?",
     short: "Skat ved salg af brugt tøj",
     lede: (
@@ -876,9 +876,9 @@ export const GUIDES: Guide[] = [
     slug: "hvad-er-live-shopping",
     audience: "Alle",
     keyword: "live shopping",
-    title: "Hvad er live shopping? Sådan virker det | Relived",
+    title: "Live shopping i Danmark: se et show og køb brugt live | Relived",
     description:
-      "Live shopping er, når en sælger viser varer frem på video, og du kan spørge i chatten og købe med det samme. Sådan virker det, og sådan handler du trygt.",
+      "Live shopping er salg på direkte video: sælgeren viser varen, du spørger i chatten og køber med ét tryk. Se, hvornår næste show er, og kig med gratis.",
     h1: "Hvad er live shopping? Sådan handler du live på video",
     short: "Hvad er live shopping?",
     lede: (
