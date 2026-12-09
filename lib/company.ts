@@ -12,9 +12,13 @@ export const COMPANY = {
   // Firmaets telefon. Står kun på Om Relived og i handelsbetingelserne, ikke i bunden af siden.
   phone: "30 20 14 72",
   phoneHref: "tel:+4530201472",
-  // Reliveds profiler andre steder (Facebook, Instagram, TikTok, LinkedIn, Trustpilot), adskilt med komma.
-  // Sættes i Vercel som NEXT_PUBLIC_COMPANY_SOCIAL. Google bruger dem til at koble navnet Relived til profilerne.
-  social: (clean(process.env.NEXT_PUBLIC_COMPANY_SOCIAL) ?? "")
+  // Reliveds profiler andre steder. Google bruger dem til at koble navnet Relived til profilerne.
+  // Kommer der flere (LinkedIn, Trustpilot), så tilføj dem her, eller sæt hele listen i Vercel som
+  // NEXT_PUBLIC_COMPANY_SOCIAL, adskilt med komma.
+  social: (
+    clean(process.env.NEXT_PUBLIC_COMPANY_SOCIAL) ??
+    "https://www.tiktok.com/@relivedaps,https://www.instagram.com/relivedaps/,https://www.facebook.com/profile.php?id=61595936266123"
+  )
     .split(",")
     .map((u) => u.trim())
     .filter((u) => /^https:\/\//.test(u)),
