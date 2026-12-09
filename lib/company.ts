@@ -17,7 +17,7 @@ export const COMPANY = {
   // NEXT_PUBLIC_COMPANY_SOCIAL, adskilt med komma.
   social: (
     clean(process.env.NEXT_PUBLIC_COMPANY_SOCIAL) ??
-    "https://www.tiktok.com/@relivedaps,https://www.instagram.com/relivedaps/,https://www.facebook.com/profile.php?id=61595936266123"
+    "https://www.tiktok.com/@relivedaps,https://www.instagram.com/relivedaps/,https://www.facebook.com/profile.php?id=61595936266123,https://dk.trustpilot.com/review/relived.dk"
   )
     .split(",")
     .map((u) => u.trim())
