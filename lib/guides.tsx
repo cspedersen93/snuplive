@@ -883,14 +883,14 @@ export const GUIDES: Guide[] = [
     short: "Hvad er live shopping?",
     lede: (
       <>
-        Live shopping er en blanding af et loppemarked og en tv-shop, bare på din telefon. En sælger viser varer frem på video, du
-        stiller spørgsmål i chatten, og du køber med ét tryk, mens du ser med.
+        Live shopping, eller live salg, er en blanding af et loppemarked og en tv-shop, bare på din telefon. En sælger viser varer
+        frem på video, du stiller spørgsmål i chatten, og du køber med ét tryk, mens du ser med.
       </>
     ),
-    teaser: "Sådan foregår et live-show, og hvorfor det passer så godt til brugt tøj og design.",
+    teaser: "Sådan foregår et live-show, og hvorfor live salg passer så godt til brugt tøj og design.",
     image: { src: "/img/how-live-v2.jpg", alt: "En sælger viser en brun lædertaske frem til telefonen foran ringlyset", width: 1360, height: 768, position: "50% 40%" },
     published: "2026-10-31",
-    updated: "2026-10-31",
+    updated: "2026-12-09",
     sections: [
       {
         id: "kort",
@@ -905,6 +905,23 @@ export const GUIDES: Guide[] = [
             <p>
               Forskellen fra en almindelig netbutik er, at du ser varen i bevægelse og kan få svar med det samme. Forskellen fra et
               loppemarked er, at du kan være med fra sofaen.
+            </p>
+          </>
+        ),
+      },
+      {
+        id: "live-salg",
+        h2: "Er live salg og live shopping det samme?",
+        body: (
+          <>
+            <p>
+              Ja. Live salg er det danske ord, og live shopping er det engelske. Begge dele betyder, at en sælger viser varer frem på
+              direkte video og sælger dem, mens seerne ser med. Nogle skriver også liveshopping i ét ord.
+            </p>
+            <p>
+              Mange kender live salg fra butikker, der sender på sociale medier, hvor man skriver i kommentarerne for at købe og
+              betaler bagefter. På Relived foregår det hele ét sted: Du trykker Køb under videoen, betalingen går gennem Relived, og
+              sælgeren får først pengene, når du har varen.
             </p>
           </>
         ),
@@ -938,6 +955,24 @@ export const GUIDES: Guide[] = [
             </p>
           </>
         ),
+      },
+      {
+        id: "danmark",
+        h2: "Hvor kan du se live shopping i Danmark?",
+        body: (
+          <>
+            <p>
+              På Relived sender danske sælgere live med brugte varer: tøj, børnetøj, sko, tasker, design til boligen og
+              samleobjekter. Både private og virksomheder kan sælge, og det står ved sælgeren, hvem du handler med.
+            </p>
+            <p>
+              Sælgerne bestemmer selv, hvornår de går live. Programmet under <Link href="/live">Live nu</Link> viser de næste shows
+              med dag og klokkeslæt. Tryk Husk mig på et show, så får du besked, når det starter. Varerne sendes til en pakkeshop i
+              Danmark, eller du kan hente dem hos sælgeren.
+            </p>
+          </>
+        ),
+        cta: { text: "Se programmet, og find et show, du vil være med til.", href: "/live", label: "Se programmet" },
       },
       {
         id: "trygt",
@@ -983,6 +1018,8 @@ export const GUIDES: Guide[] = [
       },
     ],
     faq: [
+      ["Hvad er forskellen på live salg og live shopping?", "Der er ingen forskel. Live salg er det danske ord, og live shopping er det engelske. Begge betyder salg på direkte video, hvor du kan spørge sælgeren og købe, mens du ser med."],
+      ["Hvornår er der live shopping?", "Sælgerne bestemmer selv, hvornår de går live. Programmet under Live nu viser de næste shows, og du kan trykke Husk mig for at få besked, når et show starter."],
       ["Koster det noget at se med?", "Nej. Det er gratis at se med. For at skrive i chatten og købe skal du have en gratis konto."],
       [
         "Hvad hvis jeg går glip af showet?",
