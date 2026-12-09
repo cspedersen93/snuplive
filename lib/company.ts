@@ -4,6 +4,14 @@
 
 const clean = (v?: string) => (v ?? "").trim().replace(/^["']|["']$/g, "") || null;
 
+/** Reliveds profiler andre steder. Står som links i bunden af siden og i firmaets data til Google. */
+export const PROFILES = [
+  { name: "TikTok", url: "https://www.tiktok.com/@relivedaps" },
+  { name: "Instagram", url: "https://www.instagram.com/relivedaps/" },
+  { name: "Facebook", url: "https://www.facebook.com/profile.php?id=61595936266123" },
+  { name: "Trustpilot", url: "https://dk.trustpilot.com/review/relived.dk" },
+] as const;
+
 export const COMPANY = {
   name: clean(process.env.NEXT_PUBLIC_COMPANY_NAME) ?? "Relived ApS",
   cvr: clean(process.env.NEXT_PUBLIC_COMPANY_CVR) ?? "46902297",
@@ -12,16 +20,8 @@ export const COMPANY = {
   // Firmaets telefon. Står kun på Om Relived og i handelsbetingelserne, ikke i bunden af siden.
   phone: "30 20 14 72",
   phoneHref: "tel:+4530201472",
-  // Reliveds profiler andre steder. Google bruger dem til at koble navnet Relived til profilerne.
-  // Kommer der flere (LinkedIn, Trustpilot), så tilføj dem her, eller sæt hele listen i Vercel som
-  // NEXT_PUBLIC_COMPANY_SOCIAL, adskilt med komma.
-  social: (
-    clean(process.env.NEXT_PUBLIC_COMPANY_SOCIAL) ??
-    "https://www.tiktok.com/@relivedaps,https://www.instagram.com/relivedaps/,https://www.facebook.com/profile.php?id=61595936266123,https://dk.trustpilot.com/review/relived.dk"
-  )
-    .split(",")
-    .map((u) => u.trim())
-    .filter((u) => /^https:\/\//.test(u)),
+  // Adresserne på profilerne (PROFILES ovenfor). Google bruger dem til at koble navnet Relived til profilerne.
+  social: PROFILES.map((p) => p.url as string),
 };
 
 /** "Relived ApS · CVR 12345678 · Vej 1, 2650 Hvidovre", uden de dele, der ikke er udfyldt endnu. */

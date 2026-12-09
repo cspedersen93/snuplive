@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { COMPANY, companyLine } from "@/lib/company";
+import { COMPANY, companyLine, PROFILES } from "@/lib/company";
 import { MAIN_CATEGORIES } from "@/lib/format";
 import SupportLink from "./SupportLink";
 
@@ -63,6 +63,11 @@ export default function Footer() {
         </div>
         <div className="foot-bottom">
           <span>© {new Date().getFullYear()} {companyLine()} · {COMPANY.email}</span>
+          <nav className="foot-social" aria-label="Relived andre steder">
+            {PROFILES.map((p) => (
+              <a key={p.name} href={p.url} target="_blank" rel="noopener">{p.name}</a>
+            ))}
+          </nav>
         </div>
       </div>
     </footer>
