@@ -4,7 +4,6 @@ import CompanyInfo from "@/components/CompanyInfo";
 import LegalPage from "@/components/LegalPage";
 import { COMPANY } from "@/lib/company";
 import { feeFreeDay, feeFreeState } from "@/lib/feeFree";
-import { inBeta } from "@/lib/launch";
 import { RESERVATION_DAYS } from "@/lib/pricing";
 import { og } from "@/lib/og";
 
@@ -113,8 +112,17 @@ export default async function Vilkaar() {
 
       <h3>8. Gebyrer</h3>
       <p>
-        {inBeta() ? "Det er gratis at sælge, mens Relived er i beta." : "Det er gratis at sælge."} Køberen betaler køberbeskyttelsen.{freeDay ? ` Til og med ${freeDay} koster køberbeskyttelsen 0 kr for køberen.` : ""} Indfører vi et salgsgebyr, får du besked,
-        før det gælder.
+        <b>Det er altid gratis at sælge som privat på Relived.</b> Vi tager ikke gebyr for at oprette en konto, lægge varer op, gå live
+        eller sælge, og vi tager ikke en procentdel af dit salg. Du får hele det beløb, varen er solgt for.
+      </p>
+      <p>
+        Køberen betaler fragten og køberbeskyttelsen, som er 5 % af varernes pris + 5 kr pr. pakke.{freeDay ? ` Til og med ${freeDay} koster køberbeskyttelsen 0 kr for køberen.` : ""}
+      </p>
+      <p>
+        Det eneste, du som sælger kan komme til at betale, er returfragten, hvis en køber får medhold i en sag (se punkt 9).
+      </p>
+      <p>
+        Sælger du som virksomhed, er det også gratis i dag. Indfører vi senere et gebyr for virksomheder, får du besked, før det gælder.
       </p>
 
       <h3>9. Betaling og udbetaling</h3>

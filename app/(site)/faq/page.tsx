@@ -51,7 +51,7 @@ const BASE: { title: string; qa: [string, string][] }[] = [
   {
     title: "Salg",
     qa: [
-      ["Hvad koster det at sælge?", `Det er gratis at oprette en konto, gå live og sælge${inBeta() ? " i beta-perioden" : ""}. Køberen betaler en køberbeskyttelse på 5 % + 5 kr pr. pakke.`],
+      ["Hvad koster det at sælge?", `Det er gratis at oprette en konto, gå live og sælge${inBeta() ? " i beta-perioden" : ""}. Som privat er det altid gratis at sælge, og vi tager ikke en procentdel af dit salg. Køberen betaler en køberbeskyttelse på 5 % + 5 kr pr. pakke.`],
       ["Hvad skal jeg bruge for at gå live?", "En telefon eller computer med kamera og en stabil internetforbindelse. Du går live direkte i browseren."],
       ["Skal jeg være god til at stå foran et kamera?", "Nej. De bedste shows minder om en snak ved et bord på loppemarkedet. Start med et kort show og få varer."],
       ["Kan vi være flere sælgere i samme show?", "Ja. I studiet trykker du Inviter en sælger og sender linket til en anden sælger. Op til 2 gæster kan være med. I er på kameraet sammen, og gæsterne lægger deres egne varer i køen. Pengene for en gæsts varer går til gæsten, og gæsten sender selv sine varer. Du styrer showet: hvad der vises, budsalg, lynrunder og chatten. Følgerne af gæsterne får også besked, når showet går live."],
@@ -84,7 +84,7 @@ function withFree(day: string | null) {
             `Du betaler prisen på varen og fragten. Køberbeskyttelsen koster 0 kr til og med ${day}. Den gælder stadig: vi holder pengene tilbage, til du har fået varen, og vi hjælper dig, hvis noget går galt. Derefter koster den 5 % af varerne + 5 kr pr. pakke. Du kan se det hele i kurven, før du betaler.`,
           ]
         : q === "Hvad koster det at sælge?"
-          ? [q, `Det er gratis at oprette en konto, gå live og sælge. Køberen betaler 0 kr i køberbeskyttelse til og med ${day}.`]
+          ? [q, `Det er gratis at oprette en konto, gå live og sælge. Som privat er det altid gratis at sælge, og vi tager ikke en procentdel af dit salg. Køberen betaler 0 kr i køberbeskyttelse til og med ${day}.`]
           : [q, a],
     ),
   }));
