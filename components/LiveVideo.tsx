@@ -312,11 +312,18 @@ interface StageProps {
   onSnapshot?: (jpeg: Blob) => void;
   snapshotEvery?: number | null;
   /**
-   * Tingen, sælgeren lige har vist frem. Skifter den, optages et klip på op til 15 sekunder,
-   * og der tages billeder undervejs, så det bedste kan blive tingens billede.
+   * Tingen, sælgeren lige har vist frem. Skifter den, tages der billeder de næste 15 sekunder,
+   * så det bedste kan blive tingens billede.
    */
   shown?: { key: number; itemId: string } | null;
+  /**
+   * Sælgeren har trykket "Film varen": så længe den er sat, optages et klip af varen (højst 15 sekunder).
+   * Bliver den null, stopper optagelsen. Der optages aldrig klip af sig selv.
+   */
+  film?: { key: number; itemId: string } | null;
   onClip?: (itemId: string, video: Blob, ext: "mp4" | "webm") => void;
+  /** Optagelsen er slut. `saved` er false, hvis klippet blev for kort eller ikke kunne optages. */
+  onClipDone?: (key: number, saved: boolean) => void;
   onPhotos?: (itemId: string, photos: PhotoCandidate[]) => void;
   /** Med gæster: vis kameraerne, som seerne ser dem. */
   layout?: CamLayout;
@@ -324,7 +331,7 @@ interface StageProps {
   active?: string | null;
 }
 
-function StudioStage({ onViewers, onCamera, onSnapshot, snapshotEvery, shown, onClip, onPhotos, layout, active }: StageProps) {
+function StudioStage({ onViewers, onCamera, onSnapshot, snapshotEvery, shown, film, onClip, onClipDone, onPhotos, layout, active }: StageProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const { localParticipant, isMicrophoneEnabled } = useLocalParticipant();
   const tracks = useTracks([Track.Source.Camera], { onlySubscribed: false });
@@ -408,27 +415,33 @@ function StudioStage({ onViewers, onCamera, onSnapshot, snapshotEvery, shown, on
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, shownKey, shownItem]);
 
-  // Klip af tingen: optager fra kameraet og mikrofonen, til 15 sekunder er gået, eller sælgeren viser den næste.
-  const clipKey = shownKey;
-  const clipItem = shownItem;
+  // Klip af varen: optager fra kameraet og mikrofonen, fra sælgeren trykker "Film varen", til 15 sekunder er gået,
+  // eller sælgeren stopper. Der optages ikke af sig selv, så klippet viser varen og ikke sælgeren, der gør klar.
+  const filmKey = film?.key ?? null;
+  const filmItem = film?.itemId ?? null;
   const onClipRef = useRef(onClip);
   onClipRef.current = onClip;
+  const onClipDoneRef = useRef(onClipDone);
+  onClipDoneRef.current = onClipDone;
   useEffect(() => {
-    if (!ready || !clipKey || !clipItem || !onClipRef.current) return;
-    // Kommer kameraet først igen længe efter (fx efter et udfald), optager vi ikke en tilfældig bid.
-    if (Date.now() - clipKey > 10_000) return;
+    if (!filmKey || !filmItem) return;
     const video = cam?.publication?.track?.mediaStreamTrack;
-    if (!video || video.readyState !== "live") return;
+    if (!ready || !video || video.readyState !== "live") {
+      onClipDoneRef.current?.(filmKey, false);
+      return;
+    }
     const mic = localParticipant.getTrackPublication(Track.Source.Microphone)?.track?.mediaStreamTrack;
     const stream = new MediaStream(mic && mic.readyState === "live" ? [video, mic] : [video]);
     const ctrl = new AbortController();
     recordClip(stream, CLIP_SECONDS, ctrl.signal).then((c) => {
-      if (c && c.ms >= CLIP_MIN_MS) onClipRef.current?.(clipItem, c.blob, c.ext);
+      const ok = Boolean(c && c.ms >= CLIP_MIN_MS);
+      if (c && ok) onClipRef.current?.(filmItem, c.blob, c.ext);
+      onClipDoneRef.current?.(filmKey, ok);
     });
     return () => ctrl.abort();
-    // Kun når en ny ting bliver vist (eller kameraet bliver klar).
+    // Kun når sælgeren starter eller stopper en optagelse.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, clipKey, clipItem]);
+  }, [filmKey, filmItem]);
 
   async function flip() {
     const pub = localParticipant.getTrackPublication(Track.Source.Camera);
@@ -529,7 +542,9 @@ export function StudioVideo(props: {
   onSnapshot?: (jpeg: Blob) => void;
   snapshotEvery?: number | null;
   shown?: { key: number; itemId: string } | null;
+  film?: { key: number; itemId: string } | null;
   onClip?: (itemId: string, video: Blob, ext: "mp4" | "webm") => void;
+  onClipDone?: (key: number, saved: boolean) => void;
   onPhotos?: (itemId: string, photos: PhotoCandidate[]) => void;
   layout?: CamLayout;
   active?: string | null;
@@ -553,7 +568,9 @@ export function StudioVideo(props: {
         onSnapshot={props.onSnapshot}
         snapshotEvery={props.snapshotEvery}
         shown={props.shown}
+        film={props.film}
         onClip={props.onClip}
+        onClipDone={props.onClipDone}
         onPhotos={props.onPhotos}
         layout={props.layout}
         active={props.active}

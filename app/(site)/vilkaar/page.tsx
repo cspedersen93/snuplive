@@ -93,7 +93,7 @@ export default async function Vilkaar() {
         <li>Skønhedsprodukter (makeup, hudpleje og parfume) må kun sælges, hvis de er nye og uåbnede.</li>
         <li>Beskriv varen ærligt, og vis fejl og slid tydeligt på video.</li>
         <li>
-          Når du viser en vare frem i et show, gemmer vi det billede, hvor varen ses bedst, og et klip på op til 15 sekunder med lyd. Bliver varen ikke solgt,
+          Når du viser en vare frem i et show, gemmer vi det billede, hvor varen ses bedst. Trykker du Film varen, gemmer vi også et klip på op til 15 sekunder med lyd. Bliver varen ikke solgt,
           vises klippet på varens side, så køberne kan se den bagefter. Du giver os lov til at vise billedet og klippet på Relived,
           så længe varen ligger her. Du kan slette klippet under Til salg i dit studie.
         </li>

@@ -12,6 +12,7 @@ import { ScreenTop, itemMeta } from "@/components/Screen";
 import { useShowRealtime, sortItems } from "@/components/useShowRealtime";
 import { AUCTION_SECONDS, auctionLeft, isAuction, soldPrice } from "@/lib/auction";
 import { blobToBase64, centeredPhoto, localPick, signatureOfBlob, type PhotoCandidate } from "@/lib/bestPhoto";
+import { CLIP_SECONDS } from "@/lib/clipRecorder";
 import { distinctShots, sameShot, toBox, type Box } from "@/lib/photoFilter";
 import { gradFor, kr, vareOrd, when } from "@/lib/format";
 import { itemImage, itemImages, showImage } from "@/lib/images";
@@ -100,6 +101,45 @@ function CamChecks({ light, mic }: { light: Light | null; mic: { level: number; 
         )}
       </li>
     </>
+  );
+}
+
+/**
+ * "Film varen": sælgeren optager selv et kort klip af varen, når den er i billedet. Knappen ligger lige over kortet med
+ * varen. Den starter og stopper kun klippet, ikke showet.
+ */
+function FilmButton({ filming, state, onStart, onStop }: { filming: number | null; state: "saving" | "saved" | null; onStart: () => void; onStop: () => void }) {
+  if (filming !== null) {
+    return (
+      <button className="v-film is-on" type="button" onClick={onStop} aria-label={`Stop klippet. ${filming} sekunder tilbage`}>
+        <span className="v-film-stop" aria-hidden="true" />
+        Filmer · {filming} sek
+      </button>
+    );
+  }
+  if (state === "saving") {
+    return (
+      <button className="v-film" type="button" disabled>
+        Gemmer klip …
+      </button>
+    );
+  }
+  return (
+    <button
+      className={`v-film${state === "saved" ? " is-done" : ""}`}
+      type="button"
+      onClick={onStart}
+      title="Film et kort klip af varen til annoncen. Showet kører videre, og seerne mærker ikke noget."
+    >
+      {state === "saved" ? (
+        "✓ Klip gemt · Film igen"
+      ) : (
+        <>
+          <span className="v-film-dot" aria-hidden="true" />
+          Film varen
+        </>
+      )}
+    </button>
   );
 }
 
@@ -462,21 +502,43 @@ export default function StudioClient(props: Props) {
     [sb, me.id],
   );
 
-  // Klip af tingen (op til 15 sekunder). Bliver den ikke solgt, vises klippet på annoncen.
+  // Klip af varen (op til 15 sekunder): sælgeren trykker selv "Film varen", når varen er i billedet.
+  // Bliver varen ikke solgt, vises klippet på annoncen.
+  const [film, setFilm] = useState<{ key: number; itemId: string } | null>(null);
+  const [clipState, setClipState] = useState<Record<string, "saving" | "saved">>({});
   const onClip = useCallback(
     async (itemId: string, video: Blob, ext: "mp4" | "webm") => {
+      const failed = (why: string) => {
+        console.warn("[relived] klip af varen:", why);
+        setClipState((s) => {
+          const next = { ...s };
+          delete next[itemId];
+          return next;
+        });
+        toast("Klippet kunne ikke gemmes. Prøv at filme varen igen.");
+      };
+      setClipState((s) => ({ ...s, [itemId]: "saving" }));
       const path = `${me.id}/${itemId}/clip-${Date.now().toString(36)}.${ext}`;
       const up = await sb.storage.from("clips").upload(path, video, { contentType: video.type, cacheControl: "31536000" });
-      if (up.error) return console.warn("[snuplive] klip af tingen:", up.error.message);
+      if (up.error) return failed(up.error.message);
       const { data: old, error } = await sb.rpc("set_item_clip", { p_item: itemId, p_path: path });
       if (error) {
         await sb.storage.from("clips").remove([path]);
-        return console.warn("[snuplive] klip af tingen:", error.message);
+        return failed(error.message);
       }
       if (typeof old === "string" && old) await sb.storage.from("clips").remove([old]);
+      setClipState((s) => ({ ...s, [itemId]: "saved" }));
     },
     [sb, me.id],
   );
+  const onClipDone = useCallback((key: number, saved: boolean) => {
+    setFilm((cur) => (cur?.key === key ? null : cur));
+    if (!saved) toast("Klippet blev for kort. Film varen i mindst 4 sekunder.");
+  }, []);
+  // Skifter varen, mens der filmes, stopper optagelsen (klippet gemmes, hvis det er langt nok).
+  useEffect(() => {
+    setFilm((cur) => (cur && cur.itemId !== show.current_item_id ? null : cur));
+  }, [show.current_item_id]);
 
   async function present(itemId: string) {
     await rpc("present_item", { p_item: itemId });
@@ -912,7 +974,9 @@ export default function StudioClient(props: Props) {
                   onSnapshot={isHost ? onSnapshot : undefined}
                   snapshotEvery={isHost && live ? 60000 : null}
                   shown={live ? capture : null}
+                  film={live ? film : null}
                   onClip={onClip}
+                  onClipDone={onClipDone}
                   onPhotos={onPhotos}
                   layout={layout}
                   active={current?.seller_id ?? null}
@@ -1098,6 +1162,14 @@ export default function StudioClient(props: Props) {
                   ) : null}
                   {!out ? <BigChat messages={messages} size={chatSize} /> : null}
                   {live && !out ? <FullscreenButton full={stage.full} onClick={stage.toggle} close /> : null}
+                  {live && cameraOn && cameraReady && current && mine(current) && !out ? (
+                    <FilmButton
+                      filming={film?.itemId === current.id ? Math.max(1, CLIP_SECONDS - Math.floor((Date.now() - film.key) / 1000)) : null}
+                      state={clipState[current.id] ?? null}
+                      onStart={() => setFilm({ key: Date.now(), itemId: current.id })}
+                      onStop={() => setFilm(null)}
+                    />
+                  ) : null}
                   <NowCard
                     swipe={isHost}
                     onNext={() => next && present(next.id)}
