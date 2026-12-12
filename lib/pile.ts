@@ -105,9 +105,10 @@ export function pileCandidateTimes(tFirst: number, tLast: number, step: number, 
 
 /**
  * Vælger op til `want` billeder: det skarpeste først, og derefter de skarpeste, som ligger et stykke fra de valgte
- * (så billederne ikke er ens) og ikke er meget mere slørede end det bedste. Hellere få skarpe end mange slørede.
+ * i tid, ikke ligner et af de valgte (`alike`), og ikke er meget mere slørede end det bedste.
+ * Hellere få skarpe og forskellige billeder end tre ens.
  */
-export function pickSharp<T extends { t: number; sharp: number }>(cands: T[], want = 3): T[] {
+export function pickSharp<T extends { t: number; sharp: number }>(cands: T[], want = 3, alike?: (a: T, b: T) => boolean): T[] {
   const sorted = [...cands].sort((a, b) => b.sharp - a.sharp);
   if (!sorted.length) return [];
   const span = Math.max(...cands.map((c) => c.t)) - Math.min(...cands.map((c) => c.t));
@@ -116,7 +117,7 @@ export function pickSharp<T extends { t: number; sharp: number }>(cands: T[], wa
   for (const c of sorted.slice(1)) {
     if (picked.length >= want) break;
     if (c.sharp < sorted[0].sharp * 0.6) break;
-    if (picked.every((p) => Math.abs(p.t - c.t) >= gap)) picked.push(c);
+    if (picked.every((p) => Math.abs(p.t - c.t) >= gap && !alike?.(p, c))) picked.push(c);
   }
   return picked;
 }

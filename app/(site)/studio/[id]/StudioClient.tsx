@@ -11,9 +11,10 @@ import MitIdButton from "@/components/MitIdButton";
 import { ScreenTop, itemMeta } from "@/components/Screen";
 import { useShowRealtime, sortItems } from "@/components/useShowRealtime";
 import { AUCTION_SECONDS, auctionLeft, isAuction, soldPrice } from "@/lib/auction";
-import { blobToBase64, localPick, type PhotoCandidate } from "@/lib/bestPhoto";
+import { blobToBase64, centeredPhoto, localPick, signatureOfBlob, type PhotoCandidate } from "@/lib/bestPhoto";
+import { distinctShots, sameShot, toBox, type Box } from "@/lib/photoFilter";
 import { gradFor, kr, vareOrd, when } from "@/lib/format";
-import { itemImage, showImage } from "@/lib/images";
+import { itemImage, itemImages, showImage } from "@/lib/images";
 import { itemHref } from "@/lib/items";
 import { getSupabase } from "@/lib/supabase/client";
 import { errorText, toast } from "@/lib/toast";
@@ -404,32 +405,56 @@ export default function StudioClient(props: Props) {
     [sb, me.id, show.id],
   );
 
-  // Billedet af tingen: studiet har taget nogle billeder, mens tingen blev vist. Claude vælger det, hvor tingen
-  // ses bedst (eller intet, hvis den ikke ses). Er Claude ikke sat op, vælger telefonen selv det skarpeste.
+  // Billedet af tingen: studiet har taget nogle billeder, mens tingen blev vist. Slørede billeder og billeder, der ligner
+  // hinanden eller et billede, varen har i forvejen, sorteres fra. Claude vælger så det, hvor tingen ses bedst (eller intet,
+  // hvis den ikke ses), og siger, hvor tingen er, så billedet kan skæres til med tingen i midten.
   const itemsRef = useRef(items);
   itemsRef.current = items;
   const onPhotos = useCallback(
     async (itemId: string, photos: PhotoCandidate[]) => {
       const it = itemsRef.current.find((x) => x.id === itemId);
       if (!it || (it.images?.length ?? 0) >= 6 || !photos.length) return;
+      // Fingeraftryk af de billeder, varen har i forvejen, så det samme billede ikke kommer på to gange.
+      const have = await Promise.all(
+        itemImages(it).map((url) =>
+          fetch(url)
+            .then((r) => (r.ok ? r.blob() : null))
+            .then((b) => (b ? signatureOfBlob(b) : null))
+            .catch(() => null),
+        ),
+      );
+      const cands = distinctShots(photos, have).map((i) => photos[i]);
+      if (!cands.length) return; // Alle billederne ligner et, varen har i forvejen.
       let pick: number | null = null;
+      let box: Box | null = null;
       try {
-        const images = await Promise.all(photos.map((p) => blobToBase64(p.small)));
+        const images = await Promise.all(cands.map((p) => blobToBase64(p.small)));
         const r = await fetch("/api/studio/photo-pick", {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ itemId, images }),
         });
-        const j = (await r.json().catch(() => null)) as { pick?: number | null } | null;
-        if (r.ok && typeof j?.pick === "number") pick = j.pick;
+        const j = (await r.json().catch(() => null)) as { pick?: number | null; box?: unknown } | null;
+        if (r.ok && typeof j?.pick === "number") {
+          pick = j.pick;
+          box = toBox(j.box);
+        }
       } catch {
         // Ingen forbindelse til billedvalget. Telefonen vælger selv.
       }
       if (pick === 0) return; // Varen kunne ikke ses på nogen af billederne.
-      const chosen = photos[pick ? pick - 1 : localPick(photos)];
+      // Har ingen set billederne igennem, kommer der kun et billede på, hvis varen ikke har nogen i forvejen.
+      // Ellers kan et billede uden varen (fx sælgeren, der retter på kameraet) ende på annoncen.
+      if (pick === null && have.length) return;
+      const chosen = cands[pick ? pick - 1 : localPick(cands)];
       if (!chosen) return;
+      const photo = await centeredPhoto(chosen, box);
+      if (have.length && box) {
+        const sig = await signatureOfBlob(photo);
+        if (have.some((h) => sameShot(h, sig))) return;
+      }
       const path = `${me.id}/${itemId}/live-${Date.now().toString(36)}.jpg`;
-      const up = await sb.storage.from("items").upload(path, chosen.full, { contentType: "image/jpeg", cacheControl: "31536000" });
+      const up = await sb.storage.from("items").upload(path, photo, { contentType: "image/jpeg", cacheControl: "31536000" });
       if (up.error) return console.warn("[relived] billede af tingen:", up.error.message);
       const { error } = await sb.rpc("add_item_photo", { p_item: itemId, p_path: path });
       if (error) console.warn("[relived] billede af tingen:", error.message);

@@ -4,10 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { IconSparkle } from "@/components/Icons";
 import { suggestedPrice, type AiListing } from "@/lib/aiListing";
 import { askAiListing, checkText } from "@/lib/aiListingClient";
-import { blobToBase64, sharpness } from "@/lib/bestPhoto";
+import { blobToBase64, centeredPhoto, measure } from "@/lib/bestPhoto";
 import { NEW_ONLY_CATEGORIES, NEW_ONLY_CONDITION, parseKr, pickCategories } from "@/lib/format";
 import { PILE_MAX_ITEMS, PILE_MAX_SECONDS, pickSharp, pileCandidateTimes, pileTimes, type PileSegment } from "@/lib/pile";
-import { frameFromVideo } from "@/lib/resizeImage";
+import { sameShot, toBox, type Box } from "@/lib/photoFilter";
+import { frameFromVideo, wholeFrame } from "@/lib/resizeImage";
 import { pingSearchAlerts } from "@/lib/searchPing";
 import { getSupabase } from "@/lib/supabase/client";
 import { errorText, toast } from "@/lib/toast";
@@ -52,6 +53,28 @@ const WHY: Record<string, string> = {
   error: "AI'en svarede ikke. Prøv igen om lidt.",
   unclear: "AI'en kunne ikke dele videoen op. Prøv igen med en video, hvor du viser én vare ad gangen.",
 };
+
+/**
+ * Spørger AI'en, hvor varen er på billederne (boks pr. billede), og hvilke billeder der ikke skal med (numre fra 1).
+ * null, hvis AI'en ikke svarede. Så bruges billederne, som de er, skåret midt i.
+ */
+async function findItem(small: Blob[]): Promise<{ boxes: (Box | null)[]; drop: number[] } | null> {
+  try {
+    const images = await Promise.all(small.map((b) => blobToBase64(b)));
+    const r = await fetch("/api/studio/photo-pick", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ mode: "box", images }),
+    });
+    const j = (await r.json().catch(() => null)) as { boxes?: unknown[] | null; drop?: unknown } | null;
+    if (!r.ok || !Array.isArray(j?.boxes)) return null;
+    const list = j.boxes;
+    const drop = Array.isArray(j.drop) ? j.drop.filter((n): n is number => typeof n === "number") : [];
+    return { boxes: small.map((_, i) => toBox(list[i])), drop: drop.length >= small.length ? [] : drop };
+  } catch {
+    return null;
+  }
+}
 
 /** Venter, til videoen står på tidspunktet t. */
 function seek(video: HTMLVideoElement, t: number) {
@@ -168,20 +191,28 @@ export default function PileFilm({ sellerId, showId, showCategory, nextPosition,
         const tFirst = times[usable[seg.first]?.i ?? -1];
         const tLast = times[usable[seg.last]?.i ?? -1];
         if (tFirst === undefined || tLast === undefined) continue;
-        const cands: { t: number; sharp: number }[] = [];
+        const cands: { t: number; sharp: number; sig: string | null }[] = [];
         for (const t of pileCandidateTimes(tFirst, tLast, step, video.duration)) {
           if (cancelled.current) return;
           await seek(video, t);
-          cands.push({ t, sharp: sharpness(video) });
+          cands.push({ t, ...measure(video) });
         }
-        for (const c of pickSharp(cands)) {
+        // Ligger varen stille, er billederne ens. Så kommer kun det skarpeste med.
+        const shots: { full: Blob; raw: Blob; small: Blob }[] = [];
+        for (const c of pickSharp(cands, 3, (a, b) => sameShot(a.sig, b.sig))) {
           await seek(video, c.t);
-          const big = await frameFromVideo(video, 1080, 1350, 0.85);
-          if (big) {
-            const url = URL.createObjectURL(big);
-            urls.current.push(url);
-            photos.push({ blob: big, url });
-          }
+          const [full, raw, small] = await Promise.all([frameFromVideo(video, 1080, 1350, 0.85), wholeFrame(video, 2160, 0.92), wholeFrame(video, 640, 0.7)]);
+          if (full && raw && small) shots.push({ full, raw, small });
+        }
+        if (!shots.length) continue;
+        // AI'en finder varen på billederne, så de kan skæres til med varen i midten, og siger, hvilke der ikke skal med.
+        const where = await findItem(shots.map((x) => x.small));
+        for (let k = 0; k < shots.length; k++) {
+          if (where?.drop.includes(k + 1)) continue;
+          const big = await centeredPhoto(shots[k], where?.boxes[k] ?? null);
+          const url = URL.createObjectURL(big);
+          urls.current.push(url);
+          photos.push({ blob: big, url });
         }
         if (!photos.length) continue;
         while (running.size >= 3) await Promise.race(running);

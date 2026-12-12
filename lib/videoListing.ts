@@ -2,6 +2,7 @@
 
 import { takeCandidate, type PhotoCandidate } from "@/lib/bestPhoto";
 import { clipMimeType, recordClip, type Clip } from "@/lib/clipRecorder";
+import { distinctShots } from "@/lib/photoFilter";
 
 // Videoannoncer: sælgeren filmer tingen med telefonens bagkamera (eller vælger en video, der allerede er filmet).
 // Videoen gemmes i samme format som klippene fra live-showene, så den kan ses på alle telefoner.
@@ -74,6 +75,13 @@ export function spreadFrames(all: Frame[], n = FRAME_CHOICES): Frame[] {
     const part = all.slice(Math.floor((k * all.length) / n), Math.floor(((k + 1) * all.length) / n));
     keep.push(part.reduce((a, b) => (b.sharp > a.sharp ? b : a)));
   }
+  all.filter((f) => !keep.includes(f)).forEach((f) => URL.revokeObjectURL(f.url));
+  return keep;
+}
+
+/** Slørede billeder og billeder, der ligner hinanden, tages ud, så sælgeren (og Claude) kun vælger mellem forskellige billeder. */
+export function distinctFrames(all: Frame[]): Frame[] {
+  const keep = distinctShots(all).map((i) => all[i]);
   all.filter((f) => !keep.includes(f)).forEach((f) => URL.revokeObjectURL(f.url));
   return keep;
 }
