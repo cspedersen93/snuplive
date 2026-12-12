@@ -223,7 +223,7 @@ export default async function Saadan() {
                 ) : null}
                 <tr>
                   <th scope="row">At sælge</th>
-                  <td>{inBeta() ? "Gratis, mens vi er i beta" : "Gratis"}</td>
+                  <td>{inBeta() ? "Gratis, mens vi er i beta" : "Altid gratis som privat. Vi tager ikke en procentdel af salget."}</td>
                 </tr>
               </tbody>
             </table>

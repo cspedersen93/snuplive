@@ -39,7 +39,7 @@ export default async function Saelg() {
             <Link className="btn btn-line" href="/studio">Gå til studiet</Link>
           </div>
           <ul className="points" style={{ marginTop: 22 }}>
-            <li>{inBeta() ? "Gratis at sælge i beta" : "Gratis at sælge"}</li>
+            <li>{inBeta() ? "Gratis at sælge i beta" : "Altid gratis at sælge som privat"}</li>
             <li>Ingen app at installere</li>
             <li>Pengene direkte på din konto</li>
             <li>Som privatperson eller virksomhed</li>
@@ -105,7 +105,7 @@ export default async function Saelg() {
             <p className="lede">Flere svar finder du under <Link href="/faq">spørgsmål og svar</Link> og i guiderne <Link href="/guides/saelg-brugt-paa-nettet">sælg brugt på nettet</Link> og <Link href="/guides/saelg-live-foerste-gang">sælg live første gang</Link>.</p>
           </div>
           <div className="faq-list">
-            <details open><summary><h3>Hvad koster det at sælge?</h3><span className="pm" aria-hidden="true">+</span></summary><p>Det er gratis at oprette en konto, gå live og sælge{inBeta() ? " i beta-perioden" : ""}. Køberen betaler en køberbeskyttelse på 5 % + 5 kr pr. pakke. Hvis vi senere indfører et salgsgebyr, får du besked, før det gælder.</p></details>
+            <details open><summary><h3>Hvad koster det at sælge?</h3><span className="pm" aria-hidden="true">+</span></summary><p>Det er gratis at oprette en konto, gå live og sælge{inBeta() ? " i beta-perioden" : ""}. Køberen betaler en køberbeskyttelse på 5 % + 5 kr pr. pakke. Vi tager ikke en procentdel af dit salg. Som privat er det altid gratis at sælge. Indfører vi senere et gebyr for virksomheder, får de besked, før det gælder.</p></details>
             <details><summary><h3>Hvad skal jeg bruge for at gå live?</h3><span className="pm" aria-hidden="true">+</span></summary><p>En telefon eller computer med kamera og en stabil internetforbindelse. Et stativ og et ringlys gør billedet bedre, men det er ikke et krav.</p></details>
             <details><summary><h3>Hvor længe skal et show vare?</h3><span className="pm" aria-hidden="true">+</span></summary><p>Det bestemmer du. Et godt første show er 20 minutter og 10 til 15 varer. I studiet er der en rundvisning, der viser dig, hvad hver knap gør.</p></details>
             <details><summary><h3>Kan jeg sælge sammen med en veninde?</h3><span className="pm" aria-hidden="true">+</span></summary><p>Ja. I studiet trykker du Inviter en sælger og sender linket. Op til 2 andre sælgere kan være med som gæster. I er på kameraet sammen, hver lægger sine egne varer i køen og får selv pengene for dem, og I tager hinandens følgere med. Du styrer, hvad der vises.</p></details>
