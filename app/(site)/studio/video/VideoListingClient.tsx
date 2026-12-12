@@ -9,7 +9,8 @@ import { IconCamera, IconPlay, IconSparkle } from "@/components/Icons";
 import type { AiListing } from "@/lib/aiListing";
 import { askAiListing } from "@/lib/aiListingClient";
 import { pingSearchAlerts } from "@/lib/searchPing";
-import { blobToBase64 } from "@/lib/bestPhoto";
+import { blobToBase64, centeredPhoto } from "@/lib/bestPhoto";
+import { toBox } from "@/lib/photoFilter";
 import type { Clip } from "@/lib/clipRecorder";
 import { NEW_ONLY_CATEGORIES, NEW_ONLY_CONDITION, nameExample, parseKr, pickCategories, sizeField } from "@/lib/format";
 import { itemHref } from "@/lib/items";
@@ -31,6 +32,7 @@ import {
   prepareVideo,
   recordFromCamera,
   releasePrepared,
+  distinctFrames,
   spreadFrames,
   type Frame,
   type PreparedVideo,
@@ -298,7 +300,8 @@ export default function VideoListingClient({
       return;
     }
     const url = URL.createObjectURL(c.blob);
-    const kept = spreadFrames(fr, FRAME_CHOICES);
+    // Slørede og ens billeder er sorteret fra, så der kun vælges mellem billeder, der viser noget forskelligt.
+    const kept = distinctFrames(spreadFrames(fr, FRAME_CHOICES));
     setClip(c);
     setClipUrl(url);
     setFrames(kept);
@@ -316,13 +319,30 @@ export default function VideoListingClient({
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ mode: "video", images }),
       });
-      const j = (await r.json().catch(() => null)) as { picks?: number[] | null } | null;
-      const picks = (j?.picks ?? []).map((n) => n - 1).filter((i) => i >= 0 && i < kept.length);
+      const j = (await r.json().catch(() => null)) as { picks?: number[] | null; boxes?: unknown[] } | null;
+      const chosen = (j?.picks ?? [])
+        .map((n, k) => ({ i: n - 1, box: toBox(j?.boxes?.[k]) }))
+        .filter((x) => x.i >= 0 && x.i < kept.length)
+        .slice(0, MAX_PHOTOS);
+      const picks = chosen.map((x) => x.i);
       if (r.ok && picks.length) {
+        // Claude har sagt, hvor varen er på de valgte billeder. De skæres til, så varen står i midten.
+        const cut = await Promise.all(chosen.map((x) => (x.box ? centeredPhoto(kept[x.i], x.box) : null)));
+        setFrames((cur) => {
+          if (cur !== kept) return cur;
+          const next = [...cur];
+          chosen.forEach((x, k) => {
+            const b = cut[k];
+            if (!b) return;
+            URL.revokeObjectURL(next[x.i].url);
+            next[x.i] = { ...next[x.i], full: b, url: URL.createObjectURL(b) };
+          });
+          return next;
+        });
         // Sælgeren kan have valgt selv i mellemtiden. Så bestemmer sælgeren.
-        setSelected((cur) => (touched.current ? cur : picks.slice(0, MAX_PHOTOS)));
+        setSelected((cur) => (touched.current ? cur : picks));
         setAi("claude");
-        void fillWithAi(picks.slice(0, MAX_PHOTOS).map((i) => kept[i].small));
+        void fillWithAi(picks.map((i) => kept[i].small));
       } else {
         setAi("local");
         void fillWithAi(localPicks(kept, MAX_PHOTOS).map((i) => kept[i].small));

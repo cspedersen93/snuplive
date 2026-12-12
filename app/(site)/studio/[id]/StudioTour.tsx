@@ -68,8 +68,9 @@ function hostSteps(): Step[] {
       body: (
         <p>
           Når du er live, står den vare, du viser, nederst på kameraet med prisen. <b>Swipe til venstre</b> for næste vare og
-          <b> til højre</b> for den forrige. Seerne trykker Køb, og den første får varen. Vi tager selv et billede og et kort
-          klip af varen, mens du viser den.
+          <b> til højre</b> for den forrige. Seerne trykker Køb, og den første får varen. Vi tager selv et billede af varen, mens du
+          viser den. Hold varen op, og tryk <b>Film varen</b> lige over kortet, så får annoncen også et kort klip. Det starter og
+          stopper kun klippet, ikke showet.
         </p>
       ),
     },
