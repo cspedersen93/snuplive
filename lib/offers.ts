@@ -3,7 +3,7 @@ import { kr } from "@/lib/format";
 import { itemHref } from "@/lib/items";
 import { sendMail } from "@/lib/mail";
 import { sendPush } from "@/lib/push";
-import { OFFER_HOURS, RESERVATION_DAYS } from "@/lib/pricing";
+import { OFFER_HOURS, OFFER_PAY_HOURS } from "@/lib/pricing";
 import type { createAdminClient } from "@/lib/supabase/admin";
 
 // Bud på varer til fast pris (0028_bud_paa_varer.sql). Beskeder til sælgeren om nye bud og til køberen om svaret.
@@ -67,7 +67,7 @@ export async function notifyNewOffer(admin: Admin, o: Offer) {
         "Hej",
         "",
         `@${c.buyer} byder ${kr(o.amount)} på ${c.name}, som du har til salg til ${kr(o.price)}.`,
-        `Siger du ja, bliver varen reserveret til køberen, som så betaler inden ${RESERVATION_DAYS} dage. Buddet gælder i ${OFFER_HOURS} timer.`,
+        `Siger du ja, bliver varen reserveret til køberen, som så betaler inden ${OFFER_PAY_HOURS} timer. Buddet gælder i ${OFFER_HOURS} timer.`,
         "",
         "Svar under Mine shows:",
         `${SITE_URL}/studio#bud`,
@@ -85,7 +85,7 @@ export async function notifyOfferAnswer(admin: Admin, o: Offer) {
       o.user_id,
       {
         title: "Dit bud er accepteret",
-        body: `${c.name} er din for ${kr(o.amount)}. Betal under Mine køb inden ${RESERVATION_DAYS} dage.`,
+        body: `${c.name} er din for ${kr(o.amount)}. Betal under Mine køb inden ${OFFER_PAY_HOURS} timer.`,
         url: "/kurv",
         tag: `bud-${o.id}`,
       },
@@ -95,7 +95,7 @@ export async function notifyOfferAnswer(admin: Admin, o: Offer) {
           "Hej",
           "",
           `@${c.seller} har sagt ja til dit bud på ${kr(o.amount)} for ${c.name}.`,
-          `Varen er reserveret til dig. Betal under Mine køb inden ${RESERVATION_DAYS} dage, ellers bliver købet annulleret:`,
+          `Varen er reserveret til dig. Betal under Mine køb inden ${OFFER_PAY_HOURS} timer, ellers bliver købet annulleret:`,
           `${SITE_URL}/kurv`,
         ],
       },

@@ -15,7 +15,8 @@ import {
   PICKUP_NUDGE_HOURS,
   PICKUP_ONE_SIDED_DAYS,
   PICKUP_REMIND_DAYS,
-  RESERVATION_DAYS,
+  PAY_HOURS,
+  payDeadline,
   sellerPayout,
 } from "@/lib/pricing";
 import { foreignAccount, payoutRow, retireForeignAccounts } from "@/lib/payouts";
@@ -375,6 +376,46 @@ export async function syncPayoutAccount(admin: AdminClient, stripe: Stripe, acco
   return acct;
 }
 
+/**
+ * Køb, der ikke er betalt inden fristen (lib/pricing.ts payDeadline), bliver annulleret, og varerne kan sælges igen.
+ * Databasen gør det selv hvert 5. minut, når 0048_betalingsfrist.sql er kørt, og pg_cron er slået til. Her køres det også,
+ * så det stadig sker uden pg_cron: fra det daglige job, og når en køber åbner kurven eller en sælger åbner sit studie.
+ * Uden 0048 bruges samme regel herfra. Returnerer antallet af annullerede køb.
+ */
+export async function releaseUnpaid(admin: AdminClient): Promise<number> {
+  const viaDb = await admin.rpc("release_unpaid_sales");
+  if (!viaDb.error) return typeof viaDb.data === "number" ? viaDb.data : 0;
+  // 0048 er ikke kørt endnu: samme regel herfra.
+  const { data: open } = await admin
+    .from("sales")
+    .select("id,item_id,created_at,show:shows!sales_show_id_fkey(status,ended_at),order:orders!sales_order_id_fkey(status,created_at)")
+    .eq("status", "reserved")
+    .lt("created_at", new Date(Date.now() - PAY_HOURS * 3600e3).toISOString())
+    .limit(1000);
+  type Row = { id: string; item_id: string; created_at: string; show: { status: string; ended_at: string | null } | null; order: { status: string; created_at: string } | null };
+  const rows = (open ?? []) as unknown as Row[];
+  if (!rows.length) return 0;
+  // Køb, der kommer af et accepteret bud, har 24 timer (0028_bud_paa_varer.sql). Uden filen er der ingen.
+  const offersQ = await admin.from("offers").select("sale_id").in("sale_id", rows.map((r) => r.id));
+  const fromOffer = new Set(((offersQ.error ? [] : (offersQ.data ?? [])) as { sale_id: string | null }[]).map((o) => o.sale_id));
+  // En betaling, der er startet inden for den sidste time, kan stadig nå at blive gennemført.
+  const hourAgo = Date.now() - 3600e3;
+  const expired = rows.filter((s) => {
+    const due = payDeadline({ created_at: s.created_at, fromOffer: fromOffer.has(s.id), show: s.show });
+    if (!due || due.getTime() > Date.now()) return false;
+    return !s.order || s.order.status === "cancelled" || (s.order.status === "pending" && Date.parse(s.order.created_at) < hourAgo);
+  });
+  if (!expired.length) return 0;
+  await admin.from("sales").update({ status: "cancelled" }).in("id", expired.map((s) => s.id)).eq("status", "reserved");
+  // Varen kan købes igen. Er showet slut, kommer den til salg med Køb nu.
+  await admin
+    .from("items")
+    .update({ status: "unsold", sold_at: null, for_sale: true, listed_at: new Date().toISOString() })
+    .in("id", expired.map((s) => s.item_id))
+    .eq("status", "sold");
+  return expired.length;
+}
+
 /** Dagligt oprydningsjob: afslut gamle ordrer, send ventende udbetalinger og annullér gamle ubetalte køb. */
 export async function dailyMaintenance(admin: AdminClient, stripe: Stripe) {
   const days = (n: number) => new Date(Date.now() - n * 864e5).toISOString();
@@ -429,31 +470,7 @@ export async function dailyMaintenance(admin: AdminClient, stripe: Stripe) {
     .select("id");
   result.cancelledCheckouts = stale?.length ?? 0;
 
-  const { data: old } = await admin
-    .from("sales")
-    .select("id,item_id,order:orders!sales_order_id_fkey(status,created_at)")
-    .eq("status", "reserved")
-    .lt("created_at", days(RESERVATION_DAYS));
-  // En betaling, der er startet inden for den sidste time, kan stadig nå at blive gennemført.
-  const hourAgo = Date.now() - 3600e3;
-  const expired = (
-    (old ?? []) as unknown as { id: string; item_id: string; order: { status: string; created_at: string } | null }[]
-  ).filter(
-    (s) =>
-      !s.order ||
-      s.order.status === "cancelled" ||
-      (s.order.status === "pending" && Date.parse(s.order.created_at) < hourAgo),
-  );
-  if (expired.length) {
-    await admin.from("sales").update({ status: "cancelled" }).in("id", expired.map((s) => s.id));
-    // Tingen kan købes igen. Er showet slut, kommer den til salg med Køb nu.
-    await admin
-      .from("items")
-      .update({ status: "unsold", sold_at: null, for_sale: true, listed_at: new Date().toISOString() })
-      .in("id", expired.map((s) => s.item_id))
-      .eq("status", "sold");
-  }
-  result.expired = expired.length;
+  result.expired = await releaseUnpaid(admin);
 
   if (hasShipmondo()) {
     await ensureTrackingWebhook().catch((e) => console.error("[snuplive] sporing hos Shipmondo kunne ikke sættes op", e));

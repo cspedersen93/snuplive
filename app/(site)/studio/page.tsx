@@ -1,3 +1,5 @@
+import { releaseUnpaid } from "@/lib/orders";
+import { createAdminClient } from "@/lib/supabase/admin";
 import type { Metadata } from "next";
 import Link from "next/link";
 import AccountNav from "@/components/AccountNav";
@@ -39,6 +41,12 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
   const ctx = await requireProfile("/studio");
   if (!ctx) return <SetupNotice />;
   const { supabase, uid, profile } = ctx;
+
+  // Ubetalte køb, hvor fristen er gået, annulleres, så varerne står til salg igen, når sælgeren kigger.
+  if (profile.is_seller) {
+    const admin = createAdminClient();
+    if (admin) await releaseUnpaid(admin).catch(() => 0);
+  }
 
   if (!profile.is_seller) {
     return (

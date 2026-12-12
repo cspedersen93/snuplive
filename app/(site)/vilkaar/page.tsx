@@ -4,7 +4,7 @@ import CompanyInfo from "@/components/CompanyInfo";
 import LegalPage from "@/components/LegalPage";
 import { COMPANY } from "@/lib/company";
 import { feeFreeDay, feeFreeState } from "@/lib/feeFree";
-import { RESERVATION_DAYS } from "@/lib/pricing";
+import { OFFER_PAY_HOURS, PAY_TIME_TEXT } from "@/lib/pricing";
 import { og } from "@/lib/og";
 
 export const metadata: Metadata = {
@@ -129,8 +129,8 @@ export default async function Vilkaar() {
       <p>
         For at få penge for dine salg opretter du en konto hos Stripe, som tjekker din identitet og din bankkonto. Stripes egne
         vilkår gælder for den konto. Pengene bliver sendt til din bankkonto, når køberen har fået varerne. Har køberen meldt et
-        problem, venter pengene, til sagen er afgjort. Betaler køberen ikke inden {RESERVATION_DAYS} dage, bliver købet annulleret, og
-        varen kan sælges igen.
+        problem, venter pengene, til sagen er afgjort. Betaler køberen ikke inden {PAY_TIME_TEXT} efter, at showet er slut (eller efter
+        et Køb nu), bliver købet annulleret, og varen kan sælges igen. Et bud, du har sagt ja til, har køberen {OFFER_PAY_HOURS} timer til at betale.
       </p>
       <p>
         <b>Retur, når køberen får medhold.</b> Melder en køber et problem, og giver Relived køberen medhold, fordi varen ikke var

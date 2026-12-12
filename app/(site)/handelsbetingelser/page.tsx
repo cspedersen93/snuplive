@@ -4,7 +4,7 @@ import CompanyInfo from "@/components/CompanyInfo";
 import LegalPage from "@/components/LegalPage";
 import { COMPANY } from "@/lib/company";
 import { feeFreeDay, feeFreeState } from "@/lib/feeFree";
-import { AUTO_COMPLETE_DAYS, DELIVERED_COMPLETE_DAYS, RESERVATION_DAYS, PARCELS } from "@/lib/pricing";
+import { AUTO_COMPLETE_DAYS, DELIVERED_COMPLETE_DAYS, OFFER_PAY_HOURS, PAY_TIME_TEXT, PARCELS } from "@/lib/pricing";
 import { og } from "@/lib/og";
 
 export const metadata: Metadata = {
@@ -41,8 +41,9 @@ export default async function Handelsbetingelser() {
         <li><b>Køb nu:</b> Trykker du Køb nu på en vare, der er til salg efter et show, har du købt den.</li>
       </ul>
       <p>
-        Varen lander under Mine køb, og du skal betale inden {RESERVATION_DAYS} dage. Betaler du ikke, bliver købet annulleret, og
-        sælgeren kan sælge varen igen.
+        Varen lander under Mine køb. Har du købt i et show, skal du betale senest {PAY_TIME_TEXT} efter, at showet er slut. Har du
+        købt med Køb nu, skal du betale senest {PAY_TIME_TEXT} efter købet. Har en sælger sagt ja til dit bud, har du {OFFER_PAY_HOURS} timer.
+        Betaler du ikke inden fristen, bliver købet annulleret, og sælgeren kan sælge varen igen.
       </p>
 
       <h2>3. Priser og gebyrer</h2>

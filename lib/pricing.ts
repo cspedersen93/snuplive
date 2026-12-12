@@ -156,8 +156,35 @@ export const OFFER_HOURS = 48;
 export const OFFER_MIN_PCT = 70;
 export const offerMin = (price: number) => Math.ceil((price * OFFER_MIN_PCT) / 100);
 
-/** Et køb, der ikke er betalt efter så mange dage, bliver annulleret. */
-export const RESERVATION_DAYS = 3;
+/**
+ * Betalingsfristen (0048_betalingsfrist.sql): et køb skal betales inden én time, ellers bliver det annulleret, og varen
+ * kan sælges igen. Er varen købt i et show, starter timen først, når showet er slut, så køberen kan samle varer hele
+ * showet og betale på én gang. Hvert show har sin egen time. Et accepteret bud har 24 timer, fordi køberen tit ikke er
+ * online, når sælgeren siger ja.
+ */
+export const PAY_HOURS = 1;
+export const OFFER_PAY_HOURS = 24;
+
+/**
+ * Hvornår et køb senest skal betales. null: showet kører stadig, så fristen er ikke begyndt.
+ * Samme regel som sale_pay_deadline i databasen.
+ */
+export function payDeadline(sale: {
+  created_at: string;
+  /** Købet kommer af et bud, sælgeren har sagt ja til. */
+  fromOffer?: boolean;
+  show?: { status?: string | null; ended_at?: string | null } | null;
+}): Date | null {
+  const bought = Date.parse(sale.created_at);
+  if (sale.fromOffer) return new Date(bought + OFFER_PAY_HOURS * 3600e3);
+  if (sale.show?.status === "live") return null;
+  const ended = sale.show?.ended_at ? Date.parse(sale.show.ended_at) : NaN;
+  // Købt i showet: timen går fra showets slutning. Købt bagefter (Køb nu): fra købet.
+  return new Date((Number.isFinite(ended) && ended > bought ? ended : bought) + PAY_HOURS * 3600e3);
+}
+
+/** "1 time" */
+export const PAY_TIME_TEXT = PAY_HOURS === 1 ? "1 time" : `${PAY_HOURS} timer`;
 /** Så mange dage efter afsendelse bliver ordren afsluttet, hvis køberen ikke selv bekræfter. */
 export const AUTO_COMPLETE_DAYS = 7;
 /** Så mange dage efter, at pakken er hentet i pakkeshoppen, bliver ordren afsluttet. */

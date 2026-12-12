@@ -1263,7 +1263,7 @@ export const GUIDES: Guide[] = [
         body: (
           <ul>
             <li>Det, du ikke fik solgt, kommer til salg til fast pris med et klip fra showet. Du kan rette prisen under Mine shows.</li>
-            <li>Køberne betaler inden 3 dage. Pak varerne, og send dem hurtigt.</li>
+            <li>Køberne betaler senest 1 time efter, at showet er slut. Pak varerne, og send dem hurtigt.</li>
             <li>Under Til salg kan du lave en kort video af en vare til dine sociale medier og dele linket.</li>
             <li>Opret næste show med det samme, mens dine seere husker dig.</li>
           </ul>

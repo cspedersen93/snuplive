@@ -8,7 +8,7 @@ import { fetchReturns, sellerDebt, type OrderReturn } from "@/lib/returns";
 import { ISSUE_REASONS, isIssueReason } from "@/lib/issues";
 import { clock, dayLabel, kr } from "@/lib/format";
 import { fetchPickupMarks } from "@/lib/pickup";
-import { DELIVERED_COMPLETE_DAYS, DELIVERY, RESERVATION_DAYS, sellerPayout, PARCELS } from "@/lib/pricing";
+import { DELIVERED_COMPLETE_DAYS, DELIVERY, OFFER_PAY_HOURS, PAY_TIME_TEXT, sellerPayout, PARCELS } from "@/lib/pricing";
 import { handinReady } from "@/lib/handin";
 import { retireForeignAccounts } from "@/lib/payouts";
 import { hasShipmondo, shipmondoSandbox } from "@/lib/shipmondo";
@@ -400,7 +400,8 @@ export default async function SellerPayments({ uid, search, displayName }: { uid
         <div className="box">
           <h2 className="h3" style={{ marginBottom: 4 }}>Købt, men ikke betalt endnu</h2>
           <p className="muted" style={{ fontSize: ".875rem", marginBottom: 6 }}>
-            Køberen har {RESERVATION_DAYS} dage til at betale. Derefter bliver købet annulleret af sig selv.
+            Køberen har {PAY_TIME_TEXT} til at betale, fra showet er slut (eller fra købet, hvis det er et Køb nu). Derefter bliver
+            købet annulleret af sig selv, og varen kan sælges igen. Et bud, du har sagt ja til, har {OFFER_PAY_HOURS} timer.
           </p>
           <ul className="list">
             {reservations.map((r) => (

@@ -10,7 +10,8 @@ import {
   DELIVERY,
   OFFER_HOURS,
   OFFER_MIN_PCT,
-  RESERVATION_DAYS,
+  OFFER_PAY_HOURS,
+  PAY_TIME_TEXT,
   bundleDiscount,
   orderAmounts,
   PARCELS,
@@ -151,8 +152,8 @@ export default async function Saadan() {
           <ol className="steps howto-steps">
             <li>
               <div>
-                <h3>Betal samlet inden {RESERVATION_DAYS} dage</h3>
-                <p>Under Mine køb betaler du for det hele på én gang med MobilePay, kort, Apple Pay eller Google Pay.</p>
+                <h3>Betal samlet inden {PAY_TIME_TEXT} efter showet</h3>
+                <p>Under Mine køb betaler du for det hele på én gang med MobilePay, kort, Apple Pay eller Google Pay. Du har {PAY_TIME_TEXT}, fra showet er slut. Ellers bliver købet annulleret, så sælgeren kan sælge varen igen.</p>
               </div>
             </li>
             <li>
@@ -300,7 +301,7 @@ export default async function Saadan() {
                   <b>Giv et bud</b>
                   <span>
                     På varer til fast pris kan du byde mindst {OFFER_MIN_PCT} % af prisen. Sælgeren har {OFFER_HOURS} timer til at svare, og
-                    du får besked. Siger sælgeren ja, lander varen i din kurv til buddet, og du betaler inden {RESERVATION_DAYS} dage. Du kan
+                    du får besked. Siger sælgeren ja, lander varen i din kurv til buddet, og du betaler inden {OFFER_PAY_HOURS} timer. Du kan
                     ændre eller trække dit bud tilbage, indtil sælgeren svarer.
                   </span>
                 </li>

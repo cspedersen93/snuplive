@@ -11,10 +11,10 @@ import { BUYER_RESOLUTION_TEXT, ISSUE_REASONS, isIssueReason } from "@/lib/issue
 import { clock, dayLabel, kr } from "@/lib/format";
 import { fetchBundles } from "@/lib/bundles";
 import { itemHref } from "@/lib/items";
-import { markCheckoutPaid } from "@/lib/orders";
+import { markCheckoutPaid, releaseUnpaid } from "@/lib/orders";
 import { fetchPackageSizes, fetchPickupOnly } from "@/lib/parcels";
 import { fetchPickupMarks, type PickupMarks } from "@/lib/pickup";
-import { AUTO_COMPLETE_DAYS, DELIVERED_COMPLETE_DAYS, DELIVERY, itemParcel, parcelFor, PICKUP_CATEGORIES, RESERVATION_DAYS, type Parcel } from "@/lib/pricing";
+import { AUTO_COMPLETE_DAYS, DELIVERED_COMPLETE_DAYS, DELIVERY, itemParcel, parcelFor, PICKUP_CATEGORIES, PAY_TIME_TEXT, payDeadline, type Parcel } from "@/lib/pricing";
 import { feeFreeDay, feeFreeState } from "@/lib/feeFree";
 import { hasShipmondo } from "@/lib/shipmondo";
 import { getStripe, stripeTestMode } from "@/lib/stripe";
@@ -40,7 +40,7 @@ interface SaleRow {
   seller_id: string;
   show_id: string;
   item: ItemInfo | null;
-  show: { title: string; category?: string | null } | null;
+  show: { title: string; category?: string | null; status?: string | null; ended_at?: string | null } | null;
   seller: Seller | null;
   order: { status: string } | null;
 }
@@ -81,8 +81,10 @@ const STATUS: Record<OrderRow["status"], [string, string]> = {
   refunded: ["sold", "Refunderet"],
 };
 
-function deadline(iso: string) {
-  const d = new Date(Date.parse(iso) + RESERVATION_DAYS * 864e5).toISOString();
+/** "i dag kl. 15.20", eller at timen først går, når showet er slut. */
+function deadline(due: number | null) {
+  if (due === null) return `${PAY_TIME_TEXT} efter, at showet er slut`;
+  const d = new Date(due).toISOString();
   return `${dayLabel(d).toLowerCase()} kl. ${clock(d)}`;
 }
 
@@ -99,6 +101,8 @@ export default async function Kurv({ searchParams }: { searchParams: Promise<{ b
   const stripe = getStripe();
   const admin = createAdminClient();
   const ready = Boolean(stripe && admin);
+  // Køb, hvor fristen er gået, annulleres, før kurven vises (ellers sker det først, når databasen rydder op).
+  if (admin) await releaseUnpaid(admin).catch(() => 0);
 
   // Kommer køberen tilbage fra Stripe, tjekker vi betalingen med det samme (webhooken kan være lidt bagud).
   let banner: "ok" | "afbrudt" | "venter" | null = null;
@@ -119,7 +123,7 @@ export default async function Kurv({ searchParams }: { searchParams: Promise<{ b
     supabase
       .from("sales")
       .select(
-        "id,item_id,price,created_at,seller_id,show_id,item:items(name,size,condition,category),show:shows(title,category),seller:profiles!sales_seller_id_fkey(handle,display_name,avatar_path),order:orders!sales_order_id_fkey(status)",
+        "id,item_id,price,created_at,seller_id,show_id,item:items(name,size,condition,category),show:shows(title,category,status,ended_at),seller:profiles!sales_seller_id_fkey(handle,display_name,avatar_path),order:orders!sales_order_id_fkey(status)",
       )
       .eq("buyer_id", uid)
       .eq("status", "reserved")
@@ -166,6 +170,12 @@ export default async function Kurv({ searchParams }: { searchParams: Promise<{ b
   // Afhentning, som køber og sælger begge skal bekræfte (0041_afhentning.sql). Uden filen bekræfter køberen alene.
   const pickups = await fetchPickupMarks(supabase, orders.filter((o) => o.status === "paid" && o.delivery === "pickup").map((o) => o.id));
 
+  // Køb, der kommer af et accepteret bud, har 24 timer i stedet for 1 (lib/pricing.ts payDeadline).
+  const offerSalesQ = toPay.length ? await supabase.from("offers").select("sale_id").in("sale_id", toPay.map((s) => s.id)) : null;
+  const fromOffer = new Set(((offerSalesQ && !offerSalesQ.error ? (offerSalesQ.data ?? []) : []) as { sale_id: string | null }[]).map((o) => o.sale_id));
+  // Den første frist hos hver sælger. null: showet kører stadig, så timen er ikke begyndt.
+  const dueOf = new Map<string, number | null>();
+
   // Én pakke pr. sælger: alt, du har købt hos samme sælger, betales og sendes samlet, også fra flere shows.
   const groupsMap = new Map<string, PayGroup>();
   const showsOf = new Map<string, Set<string>>();
@@ -184,7 +194,7 @@ export default async function Kurv({ searchParams }: { searchParams: Promise<{ b
         key,
         seller: s.seller ?? { handle: "sælger", display_name: null, avatar_path: null },
         showTitle: s.show?.title ?? "",
-        deadline: deadline(s.created_at),
+        deadline: "",
         items: [],
         parcel: "small",
       } satisfies PayGroup);
@@ -193,10 +203,14 @@ export default async function Kurv({ searchParams }: { searchParams: Promise<{ b
     if (PICKUP_CATEGORIES.includes((s.item?.category ?? s.show?.category ?? "") as string)) g.pickup = true;
     if (pickupOnly.has(s.item_id)) g.pickupOnly = true;
     groupsMap.set(key, g);
+    const due = payDeadline({ created_at: s.created_at, fromOffer: fromOffer.has(s.id), show: s.show })?.getTime() ?? null;
+    const first = dueOf.get(key);
+    dueOf.set(key, first === undefined ? due : due === null ? first : first === null ? due : Math.min(first, due));
     showsOf.set(key, (showsOf.get(key) ?? new Set()).add(s.show_id));
     parcelsOf.set(key, [...(parcelsOf.get(key) ?? []), itemParcel({ package_size: sizes.get(s.item_id), category: s.item?.category }, s.show?.category)]);
   }
   for (const [key, g] of groupsMap) g.parcel = parcelFor(parcelsOf.get(key) ?? []);
+  for (const [key, g] of groupsMap) g.deadline = deadline(dueOf.get(key) ?? null);
   for (const [key, g] of groupsMap) if ((showsOf.get(key)?.size ?? 0) > 1) g.showTitle = "Fra flere shows";
   // Sælgernes samlerabat (0027_samlerabat.sql). Betalingen regner den ud igen på serveren.
   const bundles = await fetchBundles(supabase, [...groupsMap.keys()]);
@@ -238,7 +252,8 @@ export default async function Kurv({ searchParams }: { searchParams: Promise<{ b
             <div className="sec-mini">
               <h2 className="h3">Til betaling</h2>
               <p className="muted" style={{ fontSize: ".9375rem" }}>
-                Betal inden {RESERVATION_DAYS} dage, ellers bliver købet annulleret, og sælgeren kan sælge varen igen.
+                Betal senest {PAY_TIME_TEXT} efter, at showet er slut, eller {PAY_TIME_TEXT} efter et Køb nu. Ellers bliver købet annulleret, og
+                sælgeren kan sælge varen igen.
               </p>
             </div>
             {ready && stripeTestMode() ? (

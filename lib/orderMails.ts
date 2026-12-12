@@ -3,7 +3,7 @@ import { SITE_URL } from "@/lib/env";
 import { clock, dayLabel, kr, vareOrd } from "@/lib/format";
 import { adminEmails, sendMail } from "@/lib/mail";
 import { pickupReady } from "@/lib/pickup";
-import { AUTO_COMPLETE_DAYS, RESERVATION_DAYS, sellerPayout } from "@/lib/pricing";
+import { AUTO_COMPLETE_DAYS, PAY_HOURS, PAY_TIME_TEXT, payDeadline, sellerPayout } from "@/lib/pricing";
 import type { AdminClient } from "@/lib/supabase/admin";
 
 /**
@@ -171,7 +171,7 @@ export async function mailOrdersPaid(admin: AdminClient, orderIds: string[]) {
  */
 export async function mailAuctionWins(admin: AdminClient, itemId?: string) {
   try {
-    const since = new Date(Date.now() - RESERVATION_DAYS * 864e5).toISOString();
+    const since = new Date(Date.now() - 864e5).toISOString();
     let q = admin
       .from("sales")
       .select("id,price,buyer_id,item:items!inner(name,sale_type),seller:profiles!sales_seller_id_fkey(handle)")
@@ -199,7 +199,7 @@ export async function mailAuctionWins(admin: AdminClient, itemId?: string) {
           "",
           `Du vandt budsalget på ${name} hos ${at(s.seller?.handle, "sælgeren")} med dit bud på ${kr(s.price)}.`,
           "",
-          `Varen ligger under Mine køb. Betal inden ${RESERVATION_DAYS} dage, så sælgeren kan sende den:`,
+          `Varen ligger under Mine køb. Betal senest ${PAY_TIME_TEXT} efter, at showet er slut, så sælgeren kan sende den:`,
           `${SITE_URL}/kurv`,
           "",
           "Fragt og køberbeskyttelse kommer oveni. Du ser den samlede pris, før du betaler.",
@@ -219,25 +219,27 @@ export async function mailAuctionWins(admin: AdminClient, itemId?: string) {
 const stamp = (iso: string | null) => (iso ? `${dayLabel(iso).toLowerCase()} kl. ${clock(iso)}` : "");
 
 /**
- * Køb, der ikke er betalt: køberen får én samlet påmindelse, første gang det daglige job kører efter købet.
+ * Et show er slut: køberne får én samlet mail om de varer, de har købt i showet og ikke har betalt, med fristen
+ * (1 time efter showet, lib/pricing.ts). Studiet og seerne kalder den, når showet slutter, og det daglige job samler op.
  * Samme kolonne som mailen til vindere af budsalg (sales.won_mail_at, 0040), så ingen får to mails om samme køb.
- * Køb fra den seneste time springes over, så man ikke får en mail, mens man stadig handler i et show.
+ * Med `showId` kun det show, ellers alle shows, der er sluttet inden for den sidste time.
  */
-export async function mailPayReminders(admin: AdminClient) {
+export async function mailPayReminders(admin: AdminClient, showId?: string) {
   try {
-    const since = new Date(Date.now() - RESERVATION_DAYS * 864e5).toISOString();
-    const until = new Date(Date.now() - 3600e3).toISOString();
-    const { data, error } = await admin
+    const since = new Date(Date.now() - PAY_HOURS * 3600e3).toISOString();
+    let q = admin
       .from("sales")
-      .select("id,price,buyer_id,created_at,item:items(name),seller:profiles!sales_seller_id_fkey(handle)")
+      .select("id,price,buyer_id,created_at,item:items(name),seller:profiles!sales_seller_id_fkey(handle),show:shows!sales_show_id_fkey!inner(status,ended_at)")
       .eq("status", "reserved")
       .is("won_mail_at", null)
-      .gte("created_at", since)
-      .lte("created_at", until)
+      .eq("show.status", "ended")
+      .gte("show.ended_at", since)
       .order("created_at", { ascending: true })
       .limit(500);
+    if (showId) q = q.eq("show_id", showId);
+    const { data, error } = await q;
     if (error) return 0; // 0040 er ikke kørt endnu
-    type Row = { id: string; price: number; buyer_id: string; created_at: string; item: { name: string } | null; seller: { handle: string } | null };
+    type Row = { id: string; price: number; buyer_id: string; created_at: string; item: { name: string } | null; seller: { handle: string } | null; show: { status: string; ended_at: string | null } | null };
     const byBuyer = new Map<string, Row[]>();
     for (const r of (data ?? []) as unknown as Row[]) byBuyer.set(r.buyer_id, [...(byBuyer.get(r.buyer_id) ?? []), r]);
     let sent = 0;
@@ -255,11 +257,12 @@ export async function mailPayReminders(admin: AdminClient) {
       if (!list.length) continue;
       const to = await emailOf(admin, buyer);
       if (!to) continue;
-      const deadline = new Date(new Date(list[0].created_at).getTime() + RESERVATION_DAYS * 864e5).toISOString();
+      const due = list.map((r) => payDeadline({ created_at: r.created_at, show: r.show })?.getTime() ?? Infinity);
+      const deadline = new Date(Math.min(...due)).toISOString();
       const n = list.length;
       await sendMail({
         to: [to],
-        subject: n === 1 ? `Husk at betale: ${list[0].item?.name ?? "din vare"}`.slice(0, 140) : `Husk at betale dine ${n} varer på Relived`,
+        subject: n === 1 ? `Showet er slut. Betal inden ${PAY_TIME_TEXT}: ${list[0].item?.name ?? "din vare"}`.slice(0, 140) : `Showet er slut. Betal dine ${n} varer inden ${PAY_TIME_TEXT}`,
         text: [
           "Hej",
           "",

@@ -360,6 +360,12 @@ export default function ShowClient(props: Props) {
   const soldCount = items.filter((i) => i.status === "sold").length;
   const isMineItem = (it: Item) => mine.has(it.id) || Boolean(me && it.status === "sold" && it.high_bidder === me.id);
   const ended = show.status === "ended";
+  // Slutter showet, mens man ser med, sendes mailen om betalingsfristen (kun én gang pr. køber, uanset hvor mange der kalder).
+  const wasEnded = useRef(ended);
+  useEffect(() => {
+    if (ended && !wasEnded.current) void fetch(`/api/shows/${show.id}/slut`, { method: "POST" }).catch(() => {});
+    wasEnded.current = ended;
+  }, [ended, show.id]);
   const forSaleCount = ended ? items.filter((i) => i.status === "unsold" && i.for_sale).length : 0;
   const currentImg = current ? itemImage(current) : null;
 
@@ -677,8 +683,8 @@ export default function ShowClient(props: Props) {
               {live ? (
                 <p className="fine" style={{ textAlign: "center" }}>
                   {auction
-                    ? "Dit bud er bindende. Vinder du, lander varen under Mine køb, og du betaler inden 3 dage."
-                    : "Når du køber, vises dit brugernavn i chatten. Du betaler samlet under Mine køb inden 3 dage."}
+                    ? "Dit bud er bindende. Vinder du, lander varen under Mine køb, og du betaler senest 1 time efter, at showet er slut."
+                    : "Når du køber, vises dit brugernavn i chatten. Du betaler samlet under Mine køb senest 1 time efter, at showet er slut."}
                 </p>
               ) : null}
             </div>

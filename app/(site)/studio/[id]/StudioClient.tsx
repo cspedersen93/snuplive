@@ -617,6 +617,8 @@ export default function StudioClient(props: Props) {
     if (await rpc("set_show_status", { p_show: show.id, p_status: "ended" })) {
       // Det usolgte er til salg nu: søgeagenterne giver besked.
       pingSearchAlerts();
+      // Køberne får en mail om, at showet er slut, og at de har en time til at betale.
+      void fetch(`/api/shows/${show.id}/slut`, { method: "POST" }).catch(() => {});
       setCameraOn(false);
       setSummary(true);
     }
