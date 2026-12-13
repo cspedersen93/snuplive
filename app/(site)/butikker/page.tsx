@@ -4,6 +4,7 @@ import { CrumbsLd } from "@/components/JsonLd";
 import { IconBolt, IconBox, IconCamera, IconCard, IconClip, IconList } from "@/components/Icons";
 import { feeFreeDay, feeFreeState } from "@/lib/feeFree";
 import { og } from "@/lib/og";
+import { SELLER_FEE_FROM_TEXT, SELLER_FEE_PCT } from "@/lib/sellerFee";
 import { SHOP_OFFER_DAY_TEXT, shopOfferOpen } from "@/lib/shopOffer";
 
 export const metadata: Metadata = {
@@ -54,8 +55,8 @@ export default async function Butikker() {
             <Link className="btn btn-line" href="/saadan-virker-det">Sådan virker det</Link>
           </div>
           <ul className="points" style={{ marginTop: 22 }}>
-            <li>Intet gebyr for at sælge</li>
-            <li>Ingen procentdel af salget</li>
+            <li>{open ? "Intet gebyr for at sælge" : "Betal kun, når I sælger"}</li>
+            <li>{open ? "Ingen procentdel af salget" : `${SELLER_FEE_PCT} % plus Stripes gebyr`}</li>
             <li>Ingen app at installere</li>
             <li>Pengene direkte på kontoen</li>
           </ul>
@@ -121,13 +122,14 @@ export default async function Butikker() {
               {open ? (
                 <p>
                   Ingenting, hvis I er oprettet som sælger med Virksomhed og CVR-nummer senest {SHOP_OFFER_DAY_TEXT}. Så sælger I gratis,
-                  så længe I har jeres konto: intet gebyr og ingen procentdel af salget. Butikker, der kommer til senere, sælger også
-                  gratis i dag, men kan få et gebyr senere. Det får de besked om, før det gælder.
+                  så længe I har jeres konto: intet gebyr og ingen procentdel af salget. Butikker, der kommer til senere, betaler
+                  fra {SELLER_FEE_FROM_TEXT} {SELLER_FEE_PCT} % af varernes pris plus det gebyr, Stripe tager for betalingen. Det trækkes fra, når pengene bliver udbetalt.
                 </p>
               ) : (
                 <p>
-                  Det er gratis i dag. Indfører vi senere et gebyr for virksomheder, får I besked, før det gælder. Butikker, der blev
-                  oprettet som sælger med Virksomhed og CVR-nummer senest {SHOP_OFFER_DAY_TEXT}, sælger gratis, så længe de har deres konto.
+                  Virksomheder betaler {SELLER_FEE_PCT} % af varernes pris plus det gebyr, Stripe tager for betalingen. Det trækkes fra,
+                  når pengene bliver udbetalt, og I betaler kun, når I sælger. Butikker, der blev oprettet som sælger med Virksomhed og
+                  CVR-nummer senest {SHOP_OFFER_DAY_TEXT}, sælger gratis, så længe de har deres konto.
                 </p>
               )}
             </details>

@@ -1,8 +1,9 @@
 import { CARRIERS, isCarrier } from "@/lib/carriers";
 import { SITE_URL } from "@/lib/env";
-import { clock, dayLabel, kr, vareOrd } from "@/lib/format";
+import { clock, dayLabel, kr, krOre, vareOrd } from "@/lib/format";
 import { adminEmails, sendMail } from "@/lib/mail";
 import { pickupReady } from "@/lib/pickup";
+import { sellerFeeTotal, type SellerFee } from "@/lib/sellerFee";
 import { AUTO_COMPLETE_DAYS, PAY_HOURS, PAY_TIME_TEXT, payDeadline, sellerPayout } from "@/lib/pricing";
 import type { AdminClient } from "@/lib/supabase/admin";
 
@@ -416,7 +417,7 @@ export async function mailShippedMissing(admin: AdminClient) {
 }
 
 /** Pengene for en afsluttet handel er sendt til sælgerens konto hos Stripe: sælgeren får en mail. */
-export async function mailPayout(admin: AdminClient, orderId: string, amount: number, debt: number) {
+export async function mailPayout(admin: AdminClient, orderId: string, amount: number, debt: number, fee: SellerFee | null = null) {
   try {
     const [o] = await fetchOrders(admin, [orderId]);
     if (!o) return;
@@ -425,14 +426,20 @@ export async function mailPayout(admin: AdminClient, orderId: string, amount: nu
     await sendMail({
       to: [to],
       replyTo: adminEmails(),
-      subject: `${kr(amount)} er på vej til dig fra handlen med ${at(o.buyer?.handle, "køberen")}`,
+      subject: `${krOre(Math.round(amount * 100))} er på vej til dig fra handlen med ${at(o.buyer?.handle, "køberen")}`,
       text: [
         "Hej",
         "",
-        `Handlen med ${at(o.buyer?.handle, "køberen")} er afsluttet, og vi har sendt ${kr(amount)} til din udbetalingskonto:`,
+        `Handlen med ${at(o.buyer?.handle, "køberen")} er afsluttet, og vi har sendt ${krOre(Math.round(amount * 100))} til din udbetalingskonto:`,
         "",
         ...itemLines(o),
         "",
+        ...(fee && sellerFeeTotal(fee) > 0
+          ? [
+              `Gebyr for virksomheder: ${krOre(fee.commission)} (${String(fee.pct).replace(".", ",")} % af varernes pris) og ${krOre(fee.stripe)} (Stripes gebyr for betalingen) er trukket fra.`,
+              "",
+            ]
+          : []),
         ...(debt > 0 ? [`Vi har trukket ${kr(debt)} fra for returfragt fra en tidligere sag.`, ""] : []),
         "Stripe sender pengene videre til din bankkonto ved næste udbetaling. Du kan følge den i dit studie under Udbetaling.",
         `${SITE_URL}/studio`,

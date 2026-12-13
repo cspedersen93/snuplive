@@ -1318,5 +1318,54 @@ select t.ok((select handle ~ '^bruger[0-9]*$' from profiles where id = '00000000
 select t.ok((select handle from profiles where id = '00000000-0000-0000-0000-0000000000e3') = 'hanne', 'brugernavne: andre får navnet fra mailadressen som før');
 delete from auth.users where id in ('00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-0000000000e2', '00000000-0000-0000-0000-0000000000e3');
 
+-- 0049: gebyr for virksomheder. Private betaler aldrig. Virksomheder fra før 1. februar 2027 betaler aldrig.
+insert into auth.users (id, email) values
+  ('00000000-0000-0000-0000-0000000049a1', 'gammelbutik@mail.dk'),
+  ('00000000-0000-0000-0000-0000000049a2', 'nybutik@mail.dk'),
+  ('00000000-0000-0000-0000-0000000049a3', 'privat49@mail.dk');
+update profiles set is_seller = true, seller_type = 'business', business_name = 'Gammel Butik ApS', business_cvr = '11111111', seller_terms_at = '2027-01-31 22:00+01', business_since = '2027-01-31 22:00+01', business_since_cvr = '11111111' where id = '00000000-0000-0000-0000-0000000049a1';
+update profiles set is_seller = true, seller_type = 'business', business_name = 'Ny Butik ApS', business_cvr = '22222222', seller_terms_at = '2027-02-01 00:30+01', business_since = '2027-02-01 00:30+01', business_since_cvr = '22222222' where id = '00000000-0000-0000-0000-0000000049a2';
+update profiles set is_seller = true, seller_type = 'private', seller_terms_at = '2027-03-01 12:00+01' where id = '00000000-0000-0000-0000-0000000049a3';
+select t.ok(public.seller_fee_pct('00000000-0000-0000-0000-0000000049a3', '2027-06-01 12:00+02') is null, 'gebyr: en privat sælger betaler aldrig');
+select t.ok(public.seller_fee_pct('00000000-0000-0000-0000-0000000049a3', '2030-06-01 12:00+02') is null, 'gebyr: en privat sælger betaler heller ikke om flere år');
+select t.ok(public.seller_fee_pct('00000000-0000-0000-0000-0000000049a1', '2027-06-01 12:00+02') is null, 'gebyr: en butik fra 31. januar 2027 sælger gratis for livstid');
+select t.ok(public.seller_fee_pct('00000000-0000-0000-0000-0000000049a2', '2027-06-01 12:00+02') = 3, 'gebyr: en butik fra 1. februar 2027 betaler 3 %');
+select t.ok(public.seller_fee_pct('00000000-0000-0000-0000-0000000049a2', '2027-01-31 23:59+01') is null, 'gebyr: ingen betaler før 1. februar 2027');
+select t.ok(public.seller_fee_pct('00000000-0000-0000-0000-0000000049a2', '2027-02-01 00:00+01') = 3, 'gebyr: gælder fra midnat 1. februar 2027 dansk tid');
+select t.ok(public.seller_fee_pct('00000000-0000-0000-0000-00000000dead', '2027-06-01 12:00+02') is null, 'gebyr: en ukendt sælger giver intet gebyr');
+-- Gebyret låses på ordren, når den bliver betalt.
+insert into orders (id, checkout_id, buyer_id, seller_id, show_id, status, delivery, items_amount, shipping_amount, fee_amount, total_amount) values
+  ('40000000-0000-0000-0000-0000000049f1', gen_random_uuid(), '00000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-0000000049a1', '10000000-0000-0000-0000-000000000001', 'pending', 'pickup', 200, 0, 15, 215),
+  ('40000000-0000-0000-0000-0000000049f2', gen_random_uuid(), '00000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-0000000049a2', '10000000-0000-0000-0000-000000000001', 'pending', 'pickup', 200, 0, 15, 215),
+  ('40000000-0000-0000-0000-0000000049f3', gen_random_uuid(), '00000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-0000000049a3', '10000000-0000-0000-0000-000000000001', 'pending', 'pickup', 200, 0, 15, 215),
+  ('40000000-0000-0000-0000-0000000049f4', gen_random_uuid(), '00000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-0000000049a2', '10000000-0000-0000-0000-000000000001', 'pending', 'pickup', 200, 0, 15, 215);
+update orders set status = 'paid', paid_at = '2027-06-01 12:00+02' where id::text like '40000000-0000-0000-0000-0000000049f_' and id <> '40000000-0000-0000-0000-0000000049f4';
+update orders set status = 'paid', paid_at = '2027-01-20 12:00+01' where id = '40000000-0000-0000-0000-0000000049f4';
+select t.ok((select seller_fee_pct from orders where id = '40000000-0000-0000-0000-0000000049f2') = 3, 'gebyr: en ny butiks ordre får 3 %, når den bliver betalt');
+select t.ok((select seller_fee_pct from orders where id = '40000000-0000-0000-0000-0000000049f1') is null, 'gebyr: en gammel butiks ordre får intet gebyr');
+select t.ok((select seller_fee_pct from orders where id = '40000000-0000-0000-0000-0000000049f3') is null, 'gebyr: en privat sælgers ordre får intet gebyr');
+select t.ok((select seller_fee_pct from orders where id = '40000000-0000-0000-0000-0000000049f4') is null, 'gebyr: en ordre betalt i januar 2027 får intet gebyr');
+-- Skifter butikken til privat efter betalingen, står gebyret stadig på ordren.
+update profiles set seller_type = 'private' where id = '00000000-0000-0000-0000-0000000049a2';
+update orders set status = 'completed' where id = '40000000-0000-0000-0000-0000000049f2';
+select t.ok((select seller_fee_pct from orders where id = '40000000-0000-0000-0000-0000000049f2') = 3, 'gebyr: gebyret bliver stående, selvom sælgeren skifter til privat bagefter');
+-- Sælgeren kan ikke selv rette datoen eller gebyret.
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000049a2"}', false);
+select t.throws($$update profiles set business_since = '2026-01-01' where id = '00000000-0000-0000-0000-0000000049a2' returning 1$$, 'permission denied');
+select t.throws($$update orders set seller_fee_pct = null where id = '40000000-0000-0000-0000-0000000049f2' returning 1$$, 'permission denied');
+select t.throws($$select public.seller_fee_pct('00000000-0000-0000-0000-0000000049a2', now())$$, 'permission denied');
+-- Samme CVR-nummer igen: datoen står. Nyt CVR-nummer: datoen starter forfra.
+select t.ok((select business_since = '2027-02-01 00:30+01' from become_seller('business', 'Ny Butik ApS', '22222222')), 'gebyr: samme CVR-nummer beholder datoen');
+select t.ok((select business_since > now() - interval '1 minute' and business_since_cvr = '33333333' from become_seller('business', 'Anden Butik ApS', '33333333')), 'gebyr: nyt CVR-nummer starter datoen forfra');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000049a1"}', false);
+select t.ok((select seller_type = 'private' and business_since = '2027-01-31 22:00+01' from become_seller('private')), 'gebyr: skift til privat sletter ikke datoen');
+select t.ok((select business_since = '2027-01-31 22:00+01' from become_seller('business', 'Gammel Butik ApS', '11111111')), 'gebyr: tilbage til samme CVR-nummer beholder gratis for livstid');
+select t.ok((select business_since > now() - interval '1 minute' from become_seller('business', 'Købt Butik ApS', '44444444')), 'gebyr: gratis for livstid følger ikke med til et andet CVR-nummer');
+reset role;
+select set_config('request.jwt.claims', '', false);
+delete from orders where id::text like '40000000-0000-0000-0000-0000000049f_';
+delete from auth.users where id in ('00000000-0000-0000-0000-0000000049a1', '00000000-0000-0000-0000-0000000049a2', '00000000-0000-0000-0000-0000000049a3');
+
 select t.ok((select count(*) from pg_publication_tables where pubname = 'supabase_realtime') = 4, 'realtime er slået til for shows, ting, chat og snup');
 \echo 'Alle tests bestået'

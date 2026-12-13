@@ -239,6 +239,12 @@ export function kr(n: number) {
   return `${nf.format(n)} kr`;
 }
 
+const nfOre = new Intl.NumberFormat("da-DK", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/** Et beløb i øre som kroner: hele kroner uden decimaler ("150 kr"), ellers med to ("145,23 kr"). */
+export function krOre(ore: number) {
+  return ore % 100 === 0 ? kr(ore / 100) : `${nfOre.format(ore / 100)} kr`;
+}
+
 const GRADS = [
   "linear-gradient(135deg,#F4AC94,#C46E8A)",
   "linear-gradient(135deg,#B9D9C6,#4E8A74)",

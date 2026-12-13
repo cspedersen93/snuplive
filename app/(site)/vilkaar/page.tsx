@@ -6,6 +6,7 @@ import { COMPANY } from "@/lib/company";
 import { feeFreeDay, feeFreeState } from "@/lib/feeFree";
 import { OFFER_PAY_HOURS, PAY_TIME_TEXT } from "@/lib/pricing";
 import { og } from "@/lib/og";
+import { SELLER_FEE_FROM_TEXT, SELLER_FEE_PCT } from "@/lib/sellerFee";
 import { SHOP_OFFER_DAY_TEXT } from "@/lib/shopOffer";
 
 export const metadata: Metadata = {
@@ -123,13 +124,17 @@ export default async function Vilkaar() {
         Det eneste, du som sælger kan komme til at betale, er returfragten, hvis en køber får medhold i en sag (se punkt 9).
       </p>
       <p id="butikker">
-        Sælger du som virksomhed, er det også gratis i dag. Indfører vi senere et gebyr for virksomheder, får du besked, før det gælder.
+        <b>Gebyr for virksomheder.</b> Sælger du som virksomhed, er det gratis til og med {SHOP_OFFER_DAY_TEXT}. Fra {SELLER_FEE_FROM_TEXT} betaler
+        virksomheder et gebyr for hvert salg: {SELLER_FEE_PCT} % af varernes pris plus det gebyr, vores betalingspartner Stripe tager for køberens
+        betaling. Gebyret gælder ordrer, der bliver betalt fra den dato. Det trækkes fra, når pengene for ordren bliver udbetalt, og du kan
+        se begge beløb i dit studie og i mailen om udbetalingen. Dækker en betaling ordrer hos flere sælgere, betaler du din del af
+        Stripes gebyr efter ordrens beløb. Bliver en ordre refunderet til køberen, betaler du intet gebyr for den.
       </p>
       <p>
         <b>Gratis for livstid for butikker, der er med fra start.</b> Er din virksomhed oprettet som sælger med Virksomhed og
         CVR-nummer senest {SHOP_OFFER_DAY_TEXT}, kommer den ikke til at betale gebyr for at oprette en konto, lægge varer op, gå live
-        eller sælge, og vi tager ikke en procentdel af salget. Det gælder, så længe virksomheden har sin konto på Relived, også hvis
-        vi senere indfører et gebyr for andre virksomheder.
+        eller sælge, og vi tager ikke en procentdel af salget. Det gælder, så længe virksomheden har sin konto på Relived, og gebyret
+        for virksomheder ovenfor gælder ikke for den.
       </p>
       <ul>
         <li>Løftet følger virksomhedens CVR-nummer og kan ikke overdrages til en anden virksomhed.</li>

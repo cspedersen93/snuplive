@@ -6,8 +6,9 @@ import { CARRIERS, isCarrier, LABEL_WEIGHTS, sentTrackingText, trackingText } fr
 import { issuePhotos } from "@/lib/issueProof";
 import { fetchReturns, sellerDebt, type OrderReturn } from "@/lib/returns";
 import { ISSUE_REASONS, isIssueReason } from "@/lib/issues";
-import { clock, dayLabel, kr } from "@/lib/format";
+import { clock, dayLabel, kr, krOre } from "@/lib/format";
 import { fetchPickupMarks } from "@/lib/pickup";
+import { fetchSellerFees, sellerFeeTotal } from "@/lib/sellerFee";
 import { DELIVERED_COMPLETE_DAYS, DELIVERY, OFFER_PAY_HOURS, PAY_TIME_TEXT, sellerPayout, PARCELS } from "@/lib/pricing";
 import { handinReady } from "@/lib/handin";
 import { retireForeignAccounts } from "@/lib/payouts";
@@ -150,7 +151,10 @@ export default async function SellerPayments({ uid, search, displayName }: { uid
   const toHandle = orders.filter((o) => o.status === "paid");
   const sent = orders.filter((o) => o.status === "shipped");
   const finished = orders.filter((o) => o.status === "completed" || o.status === "refunded");
-  const earned = orders.filter((o) => o.status === "completed").reduce((a, o) => a + sellerPayout(o), 0);
+  // Gebyr for virksomheder (0049_erhvervsgebyr.sql). Tom for private og for virksomheder med gratis for livstid.
+  const fees = await fetchSellerFees(supabase, orders.map((o) => o.id));
+  const feeKr = (id: string) => (fees[id]?.settled ? sellerFeeTotal(fees[id]) / 100 : 0);
+  const earned = orders.filter((o) => o.status === "completed").reduce((a, o) => a + sellerPayout(o) - feeKr(o.id), 0);
   const needsLabel = toHandle.some((o) => o.sp_id && !o.shipmondo_shipment_id);
   // Afhentning, som køber og sælger begge skal bekræfte (0041_afhentning.sql). Uden filen bekræfter køberen alene.
   const pickups = await fetchPickupMarks(supabase, toHandle.filter((o) => o.delivery === "pickup").map((o) => o.id));
@@ -201,7 +205,7 @@ export default async function SellerPayments({ uid, search, displayName }: { uid
       <div className="box">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 6, gap: 12, flexWrap: "wrap" }}>
           <h2 className="h3">{toHandle.some((o) => o.delivery === "pickup") ? "Skal sendes eller hentes" : "Skal sendes"}</h2>
-          <span className="muted" style={{ fontSize: ".875rem" }}>{earned ? `${kr(earned)} tjent i alt` : ""}</span>
+          <span className="muted" style={{ fontSize: ".875rem" }}>{earned ? `${krOre(Math.round(earned * 100))} tjent i alt` : ""}</span>
         </div>
         {toHandle.length ? (
           <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
@@ -285,7 +289,10 @@ export default async function SellerPayments({ uid, search, displayName }: { uid
                     ) : (
                       <p className="fine">Fragtlabels er ikke slået til lige nu. Prøv igen senere.</p>
                     )}
-                    <p className="fine">Køberen har betalt fragten. Du får {kr(sellerPayout(o))} for varerne, når køberen har fået pakken.</p>
+                    <p className="fine">
+                      Køberen har betalt fragten. Du får {kr(sellerPayout(o))} for varerne, når køberen har fået pakken.
+                      {fees[o.id] ? ` Gebyret for virksomheder (${String(fees[o.id].pct).replace(".", ",")} % af varernes pris plus Stripes gebyr for betalingen) trækkes fra ved udbetalingen.` : ""}
+                    </p>
                   </>
                 ) : o.delivery === "ship" ? (
                   <>
@@ -386,10 +393,17 @@ export default async function SellerPayments({ uid, search, displayName }: { uid
                             ? "Modtaget. Pengene venter, til du har tilknyttet udbetaling."
                             : "Modtaget. Udbetalingen bliver forsøgt igen i nat."}
                   </span>
+                  {fees[o.id]?.settled ? (
+                    <span>
+                      Gebyr for virksomheder er trukket fra: −{krOre(fees[o.id].commission)} ({String(fees[o.id].pct).replace(".", ",")} % af varernes pris) og −{krOre(fees[o.id].stripe)} (Stripes gebyr).
+                    </span>
+                  ) : fees[o.id] && o.status === "completed" ? (
+                    <span>Gebyret for virksomheder trækkes fra ved udbetalingen.</span>
+                  ) : null}
                   {debt.byOrder[o.id] ? <span>Returfragt fra en tidligere sag er trukket fra: −{kr(debt.byOrder[o.id])}.</span> : null}
                   <IssueNote o={o} photos={issuePh} ret={returns[o.id]} />
                 </div>
-                <span className="num" style={{ fontWeight: 600 }}>{kr(sellerPayout(o) - (debt.byOrder[o.id] ?? 0))}</span>
+                <span className="num" style={{ fontWeight: 600 }}>{krOre(Math.round((sellerPayout(o) - feeKr(o.id) - (debt.byOrder[o.id] ?? 0)) * 100))}</span>
               </li>
             ))}
           </ul>

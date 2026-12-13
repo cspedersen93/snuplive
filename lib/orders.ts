@@ -5,6 +5,7 @@ import { kr } from "@/lib/format";
 import { ISSUE_REASONS, type IssueReason } from "@/lib/issues";
 import { enforceFeeFreeCap, FEE_FREE_CAP } from "@/lib/feeFree";
 import { adminEmails, sendMail } from "@/lib/mail";
+import { sellerFeeForOrder, sellerFeeTotal, type SellerFee } from "@/lib/sellerFee";
 import { mailIssueDecided, mailOrdersPaid, mailPayout, mailPickupFlag, mailPickupReminder, mailScanMissing } from "@/lib/orderMails";
 import { pickupMarks, pickupReady } from "@/lib/pickup";
 import {
@@ -207,11 +208,24 @@ export async function releaseOrder(admin: AdminClient, stripe: Stripe, orderId: 
     return "pending";
   }
 
+  // Gebyr for virksomheder (0049): 3 % af varernes pris plus Stripes gebyr for betalingen. Private og virksomheder
+  // med gratis for livstid har intet gebyr. Kan Stripes gebyr ikke læses, venter udbetalingen til næste forsøg.
+  const grossOre = ore(sellerPayout(order));
+  let fee: SellerFee | null;
+  try {
+    fee = await sellerFeeForOrder(admin, stripe, order);
+  } catch (e) {
+    console.error("[relived] gebyret for ordren kunne ikke regnes ud", order.id, e);
+    await admin.from("orders").update({ transfer_status: "failed" }).eq("id", order.id);
+    return "failed";
+  }
+  const feeOre = Math.min(sellerFeeTotal(fee), grossOre);
   // Skylder sælgeren returfragt fra en tidligere sag, trækkes den fra her (0039). Beløbet er det samme, hver gang der spørges.
-  const gross = sellerPayout(order);
-  const debtQ = await admin.rpc("reserve_debt_for_order", { p_order: order.id, p_max: gross });
-  const debt = !debtQ.error && typeof debtQ.data === "number" ? Math.min(debtQ.data, gross) : 0;
-  if (gross - debt <= 0) {
+  const afterFee = Math.floor((grossOre - feeOre) / 100);
+  const debtQ = await admin.rpc("reserve_debt_for_order", { p_order: order.id, p_max: afterFee });
+  const debt = !debtQ.error && typeof debtQ.data === "number" ? Math.min(debtQ.data, afterFee) : 0;
+  const payOre = grossOre - feeOre - ore(debt);
+  if (payOre <= 0) {
     await admin.from("orders").update({ transfer_status: "done" }).eq("id", order.id);
     return "done";
   }
@@ -222,7 +236,7 @@ export async function releaseOrder(admin: AdminClient, stripe: Stripe, orderId: 
   try {
     const transfer = await stripe.transfers.create(
       {
-        amount: ore(gross - debt),
+        amount: payOre,
         currency: "dkk",
         destination: acct.stripe_account_id as string,
         ...(fromCharge ? { source_transaction: order.stripe_charge as string } : {}),
@@ -234,7 +248,7 @@ export async function releaseOrder(admin: AdminClient, stripe: Stripe, orderId: 
     );
     const { data: first } = await admin.from("orders").update({ stripe_transfer: transfer.id, transfer_status: "done" }).eq("id", order.id).neq("transfer_status", "done").select("id");
     // Kun første gang overførslen bliver registreret, får sælgeren mailen.
-    if (first?.length && !opts.quiet) await mailPayout(admin, order.id, gross - debt, debt);
+    if (first?.length && !opts.quiet) await mailPayout(admin, order.id, payOre / 100, debt, fee);
     return "done";
   } catch (e) {
     console.error("[snuplive] overførsel fejlede", order.id, e);
