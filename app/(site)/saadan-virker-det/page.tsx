@@ -182,8 +182,8 @@ export default async function Saadan() {
             <h2 className="h2" id="h-priser">Hvad koster det?</h2>
             <p className="lede">
               {freeDay
-                ? "Du betaler for varen og fragten. Der er ingen gebyrer lige nu."
-                : "Du betaler for varen, fragten og køberbeskyttelsen. Der er ingen andre gebyrer."}
+                ? "Du betaler for varen og fragten. Der er ingen gebyrer lige nu. Alle beløb er inkl. moms."
+                : "Du betaler for varen, fragten og køberbeskyttelsen. Der er ingen andre gebyrer. Alle beløb er inkl. moms."}
             </p>
           </div>
           <div>

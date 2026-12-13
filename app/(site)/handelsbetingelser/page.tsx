@@ -51,6 +51,7 @@ export default async function Handelsbetingelser() {
         <li><b>Varen:</b> den pris, der står ved varen, eller dit vindende bud.</li>
         <li><b>Fragt:</b> {PARCELS.small.price} kr for en lille pakke op til 1 kg og {PARCELS.large.price} kr for en stor pakke op til 5 kg, pr. sælger til en DAO- eller GLS-pakkeshop. Alt, du køber hos samme sælger, kommer i én pakke, og du ser fragten, før du betaler. Afhentning hos sælgeren er gratis.</li>
         <li><b>Køberbeskyttelse:</b> 5 % af varernes pris plus 5 kr pr. pakke. Den betaler for, at pengene bliver holdt tilbage, til du har fået dine varer.</li>
+        <li><b>Moms:</b> Alle beløb, du betaler, er inkl. moms: varen, fragten og køberbeskyttelsen.</li>
         {/* Gratis-kampagnen (Backoffice → Indstillinger). Punktet står her kun, mens kampagnen er i gang. */}
         {freeDay ? (
           <li>

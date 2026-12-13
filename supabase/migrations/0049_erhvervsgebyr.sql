@@ -1,14 +1,16 @@
 -- 0049: Gebyr for virksomheder (besluttet 13. december 2026).
 --
--- Fra 1. februar 2027 betaler en sælger, der sælger som virksomhed, 3 % af varernes pris plus det gebyr, Stripe tager
--- for betalingen. Private sælgere betaler aldrig noget for at sælge. Virksomheder, der var oprettet som sælger med
+-- Fra 1. februar 2027 betaler en sælger, der sælger som virksomhed, 3 % af varernes pris (uden moms, 25 % moms lægges
+-- oveni) plus den del af Stripes gebyr for betalingen, der svarer til varernes pris (det beløb er med moms).
+-- Private sælgere betaler aldrig noget for at sælge. Virksomheder, der var oprettet som sælger med
 -- Virksomhed og CVR-nummer senest 31. januar 2027, betaler heller ikke ("gratis for livstid", vilkårene punkt 8).
 --
 -- 1. profiles.business_since: hvornår sælgeren blev virksomhed med det CVR-nummer, den har nu. Skifter CVR-nummeret,
 --    starter datoen forfra, fordi løftet følger CVR-nummeret.
 -- 2. orders.seller_fee_pct: sættes af databasen i det øjeblik, ordren bliver betalt. Så kan en sælger ikke slippe ved
 --    at skifte til privat bagefter, og en privat sælgers ordre får aldrig et gebyr. null = intet gebyr.
--- 3. orders.seller_commission_ore og seller_stripe_fee_ore: de to beløb i øre, som blev trukket ved udbetalingen.
+-- 3. orders.seller_commission_ore (de 3 %, uden moms), seller_stripe_fee_ore (Stripes gebyr, med moms) og
+--    seller_fee_vat_ore (momsen af begge dele): beløbene i øre, som blev trukket ved udbetalingen. Til opgørelsen.
 --
 -- Koden virker også, før filen er kørt: uden kolonnerne trækkes der intet gebyr.
 
@@ -24,11 +26,13 @@ update public.profiles
 alter table public.orders add column if not exists seller_fee_pct        numeric(5,2);
 alter table public.orders add column if not exists seller_commission_ore integer;
 alter table public.orders add column if not exists seller_stripe_fee_ore integer;
+alter table public.orders add column if not exists seller_fee_vat_ore    integer;
 alter table public.orders drop constraint if exists orders_seller_fee_check;
 alter table public.orders add constraint orders_seller_fee_check check (
   (seller_fee_pct is null or (seller_fee_pct > 0 and seller_fee_pct <= 50))
   and (seller_commission_ore is null or seller_commission_ore >= 0)
   and (seller_stripe_fee_ore is null or seller_stripe_fee_ore >= 0)
+  and (seller_fee_vat_ore is null or seller_fee_vat_ore >= 0)
 );
 
 -- Gebyret i procent for et salg hos denne sælger, betalt på dette tidspunkt. null = intet gebyr.

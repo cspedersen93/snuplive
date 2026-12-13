@@ -8,7 +8,7 @@ import { fetchReturns, sellerDebt, type OrderReturn } from "@/lib/returns";
 import { ISSUE_REASONS, isIssueReason } from "@/lib/issues";
 import { clock, dayLabel, kr, krOre } from "@/lib/format";
 import { fetchPickupMarks } from "@/lib/pickup";
-import { fetchSellerFees, sellerFeeTotal } from "@/lib/sellerFee";
+import { feeParts, fetchSellerFees, sellerFeeTotal } from "@/lib/sellerFee";
 import { DELIVERED_COMPLETE_DAYS, DELIVERY, OFFER_PAY_HOURS, PAY_TIME_TEXT, sellerPayout, PARCELS } from "@/lib/pricing";
 import { handinReady } from "@/lib/handin";
 import { retireForeignAccounts } from "@/lib/payouts";
@@ -291,7 +291,7 @@ export default async function SellerPayments({ uid, search, displayName }: { uid
                     )}
                     <p className="fine">
                       Køberen har betalt fragten. Du får {kr(sellerPayout(o))} for varerne, når køberen har fået pakken.
-                      {fees[o.id] ? ` Gebyret for virksomheder (${String(fees[o.id].pct).replace(".", ",")} % af varernes pris plus Stripes gebyr for betalingen) trækkes fra ved udbetalingen.` : ""}
+                      {fees[o.id] ? ` Gebyret for virksomheder (${String(fees[o.id].pct).replace(".", ",")} % af varernes pris plus moms, og Stripes gebyr for betalingen) trækkes fra ved udbetalingen.` : ""}
                     </p>
                   </>
                 ) : o.delivery === "ship" ? (
@@ -395,7 +395,8 @@ export default async function SellerPayments({ uid, search, displayName }: { uid
                   </span>
                   {fees[o.id]?.settled ? (
                     <span>
-                      Gebyr for virksomheder er trukket fra: −{krOre(fees[o.id].commission)} ({String(fees[o.id].pct).replace(".", ",")} % af varernes pris) og −{krOre(fees[o.id].stripe)} (Stripes gebyr).
+                      Gebyr for virksomheder er trukket fra: −{krOre(sellerFeeTotal(fees[o.id]))} med moms ({krOre(feeParts(fees[o.id]).ex)} uden moms).{" "}
+                      <a href="/studio/opgoerelse">Se opgørelsen</a>
                     </span>
                   ) : fees[o.id] && o.status === "completed" ? (
                     <span>Gebyret for virksomheder trækkes fra ved udbetalingen.</span>

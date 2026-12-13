@@ -3,7 +3,7 @@ import { SITE_URL } from "@/lib/env";
 import { clock, dayLabel, kr, krOre, vareOrd } from "@/lib/format";
 import { adminEmails, sendMail } from "@/lib/mail";
 import { pickupReady } from "@/lib/pickup";
-import { sellerFeeTotal, type SellerFee } from "@/lib/sellerFee";
+import { feeParts, SELLER_FEE_VAT_PCT, sellerFeeTotal, type SellerFee } from "@/lib/sellerFee";
 import { AUTO_COMPLETE_DAYS, PAY_HOURS, PAY_TIME_TEXT, payDeadline, sellerPayout } from "@/lib/pricing";
 import type { AdminClient } from "@/lib/supabase/admin";
 
@@ -435,10 +435,18 @@ export async function mailPayout(admin: AdminClient, orderId: string, amount: nu
         ...itemLines(o),
         "",
         ...(fee && sellerFeeTotal(fee) > 0
-          ? [
-              `Gebyr for virksomheder: ${krOre(fee.commission)} (${String(fee.pct).replace(".", ",")} % af varernes pris) og ${krOre(fee.stripe)} (Stripes gebyr for betalingen) er trukket fra.`,
-              "",
-            ]
+          ? (() => {
+              const p = feeParts(fee);
+              return [
+                "Gebyr for virksomheder, som er trukket fra:",
+                `  ${String(fee.pct).replace(".", ",")} % af varernes pris: ${krOre(p.commissionEx)} uden moms`,
+                `  Stripes gebyr for betalingen: ${krOre(p.stripeEx)} uden moms`,
+                `  Moms (${SELLER_FEE_VAT_PCT} %): ${krOre(p.vat)}`,
+                `  I alt: ${krOre(p.incl)} med moms`,
+                `Du finder den samlede opgørelse for måneden her: ${SITE_URL}/studio/opgoerelse`,
+                "",
+              ];
+            })()
           : []),
         ...(debt > 0 ? [`Vi har trukket ${kr(debt)} fra for returfragt fra en tidligere sag.`, ""] : []),
         "Stripe sender pengene videre til din bankkonto ved næste udbetaling. Du kan følge den i dit studie under Udbetaling.",

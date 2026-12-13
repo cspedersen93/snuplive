@@ -320,7 +320,7 @@ export default function PayGroups({
           <span className="num">{feeFreeUntil ? "0 kr" : kr(total.fee)}</span>
         </div>
         {feeFreeUntil ? <p className="fine fee-free-note">0 kr i gebyr til og med {feeFreeUntil}.</p> : null}
-        <div className="sum-row total"><span>I alt</span><span className="num">{kr(total.total)}</span></div>
+        <div className="sum-row total"><span>I alt inkl. moms</span><span className="num">{kr(total.total)}</span></div>
         {needShop && selected ? (
           <p className="fine" style={{ margin: 0 }}>
             Sendes med {CARRIERS[selected.carrier].name} til <b>{selected.name}</b>, {selected.zipcode} {selected.city}

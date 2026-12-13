@@ -2725,3 +2725,23 @@ html:has(.vstage.is-full) .modal{z-index:89}
 .shop-rules li{position:relative;padding:16px 0 16px 30px;border-bottom:1px solid var(--line);color:var(--muted)}
 .shop-rules li::before{content:"";position:absolute;left:0;top:27px;width:16px;height:2px;background:var(--red)}
 #butikker,#tilbud{scroll-margin-top:90px}
+
+/* Opgørelse over gebyrer til virksomheder (app/(site)/studio/opgoerelse/page.tsx). */
+.statement{display:flex;flex-direction:column;gap:16px}
+.statement-months{display:flex;flex-wrap:wrap;gap:8px 16px;margin:0;font-size:.9375rem}
+.statement-months a{color:var(--muted)}
+.statement-months a[aria-current=page]{color:var(--text);font-weight:600;text-decoration:none}
+.statement-parties{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.statement-parties>div{display:flex;flex-direction:column;gap:2px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--bg-2);font-size:.9375rem}
+.statement-parties span:not(.label){color:var(--muted)}
+.statement-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:14px}
+.statement-table{width:100%;min-width:620px;border-collapse:collapse;font-size:.9375rem}
+.statement-table th,.statement-table td{padding:10px 14px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.statement-table .num{text-align:right;font-variant-numeric:tabular-nums}
+.statement-table .mono{font-family:var(--mono);font-size:.8125rem;color:var(--muted)}
+.statement-table thead th{background:var(--bg-2);font-weight:600;color:var(--muted);font-size:.8125rem}
+.statement-table tfoot th{font-weight:600}
+.statement-table tfoot tr:last-child th,.statement-table tfoot tr:last-child td{border-bottom:0}
+.statement-table tfoot .total th,.statement-table tfoot .total td{font-size:1.0625rem;font-weight:700;color:var(--text)}
+@media (max-width:560px){.statement-parties{grid-template-columns:1fr}}
+@media print{.statement-months,.side,.head,.tabbar,.foot{display:none!important}}

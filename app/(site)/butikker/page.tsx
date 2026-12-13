@@ -56,7 +56,7 @@ export default async function Butikker() {
           </div>
           <ul className="points" style={{ marginTop: 22 }}>
             <li>{open ? "Intet gebyr for at sælge" : "Betal kun, når I sælger"}</li>
-            <li>{open ? "Ingen procentdel af salget" : `${SELLER_FEE_PCT} % plus Stripes gebyr`}</li>
+            <li>{open ? "Ingen procentdel af salget" : `${SELLER_FEE_PCT} % plus moms og Stripes gebyr`}</li>
             <li>Ingen app at installere</li>
             <li>Pengene direkte på kontoen</li>
           </ul>
@@ -123,12 +123,13 @@ export default async function Butikker() {
                 <p>
                   Ingenting, hvis I er oprettet som sælger med Virksomhed og CVR-nummer senest {SHOP_OFFER_DAY_TEXT}. Så sælger I gratis,
                   så længe I har jeres konto: intet gebyr og ingen procentdel af salget. Butikker, der kommer til senere, betaler
-                  fra {SELLER_FEE_FROM_TEXT} {SELLER_FEE_PCT} % af varernes pris plus det gebyr, Stripe tager for betalingen. Det trækkes fra, når pengene bliver udbetalt.
+                  fra {SELLER_FEE_FROM_TEXT} {SELLER_FEE_PCT} % af varernes pris plus moms, og Stripes gebyr for betalingen af varerne. Det trækkes fra, når pengene
+                  bliver udbetalt, og butikken får en opgørelse hver måned.
                 </p>
               ) : (
                 <p>
-                  Virksomheder betaler {SELLER_FEE_PCT} % af varernes pris plus det gebyr, Stripe tager for betalingen. Det trækkes fra,
-                  når pengene bliver udbetalt, og I betaler kun, når I sælger. Butikker, der blev oprettet som sælger med Virksomhed og
+                  Virksomheder betaler {SELLER_FEE_PCT} % af varernes pris plus moms, og Stripes gebyr for betalingen af varerne. Det trækkes fra,
+                  når pengene bliver udbetalt, I betaler kun, når I sælger, og I får en opgørelse hver måned. Butikker, der blev oprettet som sælger med Virksomhed og
                   CVR-nummer senest {SHOP_OFFER_DAY_TEXT}, sælger gratis, så længe de har deres konto.
                 </p>
               )}

@@ -6,7 +6,7 @@ import { COMPANY } from "@/lib/company";
 import { feeFreeDay, feeFreeState } from "@/lib/feeFree";
 import { OFFER_PAY_HOURS, PAY_TIME_TEXT } from "@/lib/pricing";
 import { og } from "@/lib/og";
-import { SELLER_FEE_FROM_TEXT, SELLER_FEE_PCT } from "@/lib/sellerFee";
+import { SELLER_FEE_FROM_TEXT, SELLER_FEE_PCT, SELLER_FEE_VAT_PCT } from "@/lib/sellerFee";
 import { SHOP_OFFER_DAY_TEXT } from "@/lib/shopOffer";
 
 export const metadata: Metadata = {
@@ -125,10 +125,19 @@ export default async function Vilkaar() {
       </p>
       <p id="butikker">
         <b>Gebyr for virksomheder.</b> Sælger du som virksomhed, er det gratis til og med {SHOP_OFFER_DAY_TEXT}. Fra {SELLER_FEE_FROM_TEXT} betaler
-        virksomheder et gebyr for hvert salg: {SELLER_FEE_PCT} % af varernes pris plus det gebyr, vores betalingspartner Stripe tager for køberens
-        betaling. Gebyret gælder ordrer, der bliver betalt fra den dato. Det trækkes fra, når pengene for ordren bliver udbetalt, og du kan
-        se begge beløb i dit studie og i mailen om udbetalingen. Dækker en betaling ordrer hos flere sælgere, betaler du din del af
-        Stripes gebyr efter ordrens beløb. Bliver en ordre refunderet til køberen, betaler du intet gebyr for den.
+        virksomheder et gebyr for hvert salg. Gebyret gælder ordrer, der bliver betalt fra den dato, og består af to dele:
+      </p>
+      <ul>
+        <li>{SELLER_FEE_PCT} % af varernes pris. Prisen er uden moms, og {SELLER_FEE_VAT_PCT} % moms lægges oveni.</li>
+        <li>
+          Den del af gebyret til vores betalingspartner Stripe, der svarer til varernes pris. Køberen betaler også fragt og
+          køberbeskyttelse i samme betaling, og den del af Stripes gebyr betaler du ikke. Beløbet er med moms.
+        </li>
+      </ul>
+      <p>
+        Gebyret trækkes fra, når pengene for ordren bliver udbetalt. Du kan se beløbene uden moms, momsen og beløbet med moms på
+        hver ordre i dit studie, i mailen om udbetalingen og i din opgørelse for måneden. Bliver en ordre refunderet til
+        køberen, betaler du intet gebyr for den.
       </p>
       <p>
         <b>Gratis for livstid for butikker, der er med fra start.</b> Er din virksomhed oprettet som sælger med Virksomhed og
