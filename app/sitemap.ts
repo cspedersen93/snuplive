@@ -50,6 +50,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: c.key === "andet" ? 0.5 : 0.8,
     })),
     { url: `${SITE_URL}/saelg`, changeFrequency: "monthly", priority: 0.8 },
+    { url: `${SITE_URL}/butikker`, changeFrequency: "monthly", priority: 0.7 },
     { url: `${SITE_URL}/saadan-virker-det`, changeFrequency: "monthly", priority: 0.7 },
     { url: `${SITE_URL}/faq`, changeFrequency: "monthly", priority: 0.6 },
     { url: `${SITE_URL}/niveauer`, changeFrequency: "monthly", priority: 0.4 },

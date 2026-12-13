@@ -5,6 +5,7 @@ import Link from "next/link";
 import { IconBolt, IconBox, IconCamera, IconCard, IconClip, IconList } from "@/components/Icons";
 import { inBeta } from "@/lib/launch";
 import { og } from "@/lib/og";
+import { SHOP_OFFER_DAY_TEXT, shopOfferOpen } from "@/lib/shopOffer";
 import { CrumbsLd } from "@/components/JsonLd";
 
 export const metadata: Metadata = {
@@ -19,6 +20,7 @@ export const revalidate = 300;
 
 export default async function Saelg() {
   const free = await feeFreeState();
+  const shopOffer = shopOfferOpen();
   return (
     <>
       <section className="phero" aria-labelledby="h-saelg">
@@ -105,11 +107,11 @@ export default async function Saelg() {
             <p className="lede">Flere svar finder du under <Link href="/faq">spørgsmål og svar</Link> og i guiderne <Link href="/guides/saelg-brugt-paa-nettet">sælg brugt på nettet</Link> og <Link href="/guides/saelg-live-foerste-gang">sælg live første gang</Link>.</p>
           </div>
           <div className="faq-list">
-            <details open><summary><h3>Hvad koster det at sælge?</h3><span className="pm" aria-hidden="true">+</span></summary><p>Det er gratis at oprette en konto, gå live og sælge{inBeta() ? " i beta-perioden" : ""}. Køberen betaler en køberbeskyttelse på 5 % + 5 kr pr. pakke. Vi tager ikke en procentdel af dit salg. Som privat er det altid gratis at sælge. Indfører vi senere et gebyr for virksomheder, får de besked, før det gælder.</p></details>
+            <details open><summary><h3>Hvad koster det at sælge?</h3><span className="pm" aria-hidden="true">+</span></summary><p>Det er gratis at oprette en konto, gå live og sælge{inBeta() ? " i beta-perioden" : ""}. Køberen betaler en køberbeskyttelse på 5 % + 5 kr pr. pakke. Vi tager ikke en procentdel af dit salg. Som privat er det altid gratis at sælge. Indfører vi senere et gebyr for virksomheder, får de besked, før det gælder.{shopOffer ? <> Butikker, der er oprettet som sælger med Virksomhed senest {SHOP_OFFER_DAY_TEXT}, sælger gratis for livstid. Læs mere under <Link href="/butikker">For butikker</Link>.</> : null}</p></details>
             <details><summary><h3>Hvad skal jeg bruge for at gå live?</h3><span className="pm" aria-hidden="true">+</span></summary><p>En telefon eller computer med kamera og en stabil internetforbindelse. Et stativ og et ringlys gør billedet bedre, men det er ikke et krav.</p></details>
             <details><summary><h3>Hvor længe skal et show vare?</h3><span className="pm" aria-hidden="true">+</span></summary><p>Det bestemmer du. Et godt første show er 20 minutter og 10 til 15 varer. I studiet er der en rundvisning, der viser dig, hvad hver knap gør.</p></details>
             <details><summary><h3>Kan jeg sælge sammen med en veninde?</h3><span className="pm" aria-hidden="true">+</span></summary><p>Ja. I studiet trykker du Inviter en sælger og sender linket. Op til 2 andre sælgere kan være med som gæster. I er på kameraet sammen, hver lægger sine egne varer i køen og får selv pengene for dem, og I tager hinandens følgere med. Du styrer, hvad der vises.</p></details>
-            <details><summary><h3>Kan en butik også sælge live?</h3><span className="pm" aria-hidden="true">+</span></summary><p>Ja. Genbrugsbutikker og butikker med restpartier kan oprette en konto og gå live fra butikken, fx med ugens nye varer. Vælg <b>Virksomhed</b>, når du bliver sælger.</p></details>
+            <details><summary><h3>Kan en butik også sælge live?</h3><span className="pm" aria-hidden="true">+</span></summary><p>Ja. Genbrugsbutikker og butikker med restpartier kan oprette en konto og gå live fra butikken, fx med ugens nye varer. Vælg <b>Virksomhed</b>, når du bliver sælger. Læs mere under <Link href="/butikker">For butikker</Link>.</p></details>
             <details><summary><h3>Jeg køber partier hjem og sælger dem videre. Hvad skal jeg vælge?</h3><span className="pm" aria-hidden="true">+</span></summary><p>Køber du varer ind for at sælge dem videre med fortjeneste, er det erhverv, og så sælger du som virksomhed. Vælg <b>Virksomhed</b>, når du bliver sælger, og skriv firmanavn og CVR-nummer. Køberne kan se det ved dine varer, og når de køber af en virksomhed, har de 14 dages fortrydelsesret og 2 års reklamationsret.</p></details>
           </div>
         </div>

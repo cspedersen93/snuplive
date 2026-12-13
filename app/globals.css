@@ -2715,3 +2715,13 @@ html:has(.vstage.is-full) .modal{z-index:89}
 .v-film:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .v-film-dot{width:max(10px,2.6cqw);height:max(10px,2.6cqw);border-radius:50%;background:var(--red)}
 .v-film-stop{width:max(10px,2.4cqw);height:max(10px,2.4cqw);border-radius:2px;background:#fff}
+
+/* Siden For butikker (app/(site)/butikker/page.tsx): tilbuddet i toppen og listen med regler for virksomheder. */
+.shop-offer{display:flex;flex-direction:column;gap:10px;max-width:720px;padding:clamp(20px,3vw,30px);border-radius:22px;border:1px solid rgba(235,0,41,.4);background:linear-gradient(120deg,#2A0711 0%,#140B10 70%)}
+.shop-offer p{margin:0;color:var(--text);font-size:1.0625rem}
+.shop-offer-fine{color:var(--muted)!important;font-size:.9375rem!important}
+.shop-offer-fine a{color:var(--text)}
+.shop-rules{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.shop-rules li{position:relative;padding:16px 0 16px 30px;border-bottom:1px solid var(--line);color:var(--muted)}
+.shop-rules li::before{content:"";position:absolute;left:0;top:27px;width:16px;height:2px;background:var(--red)}
+#butikker,#tilbud{scroll-margin-top:90px}

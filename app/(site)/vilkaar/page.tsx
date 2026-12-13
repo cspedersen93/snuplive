@@ -6,6 +6,7 @@ import { COMPANY } from "@/lib/company";
 import { feeFreeDay, feeFreeState } from "@/lib/feeFree";
 import { OFFER_PAY_HOURS, PAY_TIME_TEXT } from "@/lib/pricing";
 import { og } from "@/lib/og";
+import { SHOP_OFFER_DAY_TEXT } from "@/lib/shopOffer";
 
 export const metadata: Metadata = {
   title: "Vilkår for brugere og sælgere",
@@ -21,7 +22,7 @@ export default async function Vilkaar() {
   const free = await feeFreeState();
   const freeDay = free.active && free.until ? feeFreeDay(free.until) : null;
   return (
-    <LegalPage title="Vilkår for brugere og sælgere" crumb="Vilkår" updated="19. november 2026">
+    <LegalPage title="Vilkår for brugere og sælgere" crumb="Vilkår" updated="13. december 2026">
       <p className="lede">
         Vilkårene gælder for alle, der bruger Relived. Del B gælder også for sælgere. Når du køber, gælder også{" "}
         <Link href="/handelsbetingelser">handelsbetingelserne</Link>.
@@ -121,9 +122,23 @@ export default async function Vilkaar() {
       <p>
         Det eneste, du som sælger kan komme til at betale, er returfragten, hvis en køber får medhold i en sag (se punkt 9).
       </p>
-      <p>
+      <p id="butikker">
         Sælger du som virksomhed, er det også gratis i dag. Indfører vi senere et gebyr for virksomheder, får du besked, før det gælder.
       </p>
+      <p>
+        <b>Gratis for livstid for butikker, der er med fra start.</b> Er din virksomhed oprettet som sælger med Virksomhed og
+        CVR-nummer senest {SHOP_OFFER_DAY_TEXT}, kommer den ikke til at betale gebyr for at oprette en konto, lægge varer op, gå live
+        eller sælge, og vi tager ikke en procentdel af salget. Det gælder, så længe virksomheden har sin konto på Relived, også hvis
+        vi senere indfører et gebyr for andre virksomheder.
+      </p>
+      <ul>
+        <li>Løftet følger virksomhedens CVR-nummer og kan ikke overdrages til en anden virksomhed.</li>
+        <li>Løftet bortfalder, hvis kontoen bliver slettet, eller hvis vi lukker den, fordi vilkårene er brudt.</li>
+        <li>
+          Løftet gælder det at sælge. Køberen betaler stadig fragt og køberbeskyttelse, du kan stadig komme til at betale returfragten
+          (punkt 9), og tilvalg, som vi senere tilbyder, og som du selv vælger til, kan koste noget.
+        </li>
+      </ul>
 
       <h3>9. Betaling og udbetaling</h3>
       <p>

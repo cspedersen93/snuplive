@@ -30,6 +30,7 @@ export default function Footer() {
             <h2>Sælg</h2>
             <ul>
               <li><Link href="/saelg">Sælg dine varer</Link></li>
+              <li><Link href="/butikker">For butikker</Link></li>
               <li><Link href="/opret">Opret konto</Link></li>
               <li><Link href="/studio">Mine shows</Link></li>
             </ul>

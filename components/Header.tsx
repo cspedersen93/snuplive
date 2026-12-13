@@ -17,6 +17,7 @@ const MNAV = [
   { href: "/klip", label: "Klip" },
   { href: "/kategori", label: "Kategorier" },
   { href: "/saadan-virker-det", label: "Sådan virker det" },
+  { href: "/butikker", label: "For butikker" },
 ];
 
 /**
@@ -62,6 +63,9 @@ export default function Header() {
         <div className="actions">
           <Link className="head-link" href="/saadan-virker-det" aria-current={current("/saadan-virker-det")}>
             Sådan virker det
+          </Link>
+          <Link className="head-link" href="/butikker" aria-current={current("/butikker")}>
+            For butikker
           </Link>
           <Link className="icon-btn head-m" href="/soeg" aria-label="Søg" aria-current={current("/soeg")}>
             <IconSearch />
