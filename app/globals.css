@@ -2797,3 +2797,8 @@ a.openbar-short{font-weight:600}
 .feed-tabs a{height:44px;padding:0;border:0;border-radius:0;color:var(--muted);box-shadow:inset 0 -2px 0 transparent}
 .feed-tabs a:hover{color:var(--text)}
 .feed-tabs a[aria-current=page]{background:none;color:var(--text);box-shadow:inset 0 -2px 0 var(--text)}
+
+/* "Husk mig", når den er slået til ("Du bliver husket"): teksten skal kunne læses. I programmet på Live nu er knappen
+   mintgrøn, og teksten var også mintgrøn (.btn.is-on vandt over .remind). På den lyse knap stod mintgrøn tekst på lys bund. */
+.btn.remind.is-on{background:var(--mint);border-color:var(--mint);color:var(--mint-ink)}
+.btn-ivory.is-on{background:transparent;border-color:var(--mint);color:var(--mint)}
