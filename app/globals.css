@@ -2760,3 +2760,40 @@ a.openbar-short{font-weight:600}
 }
 /* Tryg handel står alene i rækken nu: på computer de tre punkter ved siden af hinanden. */
 @media (min-width:900px){.feed-rail .rail-checks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 24px}}
+
+/* Lettere udtryk på forsiden, december 2026: færre kasser, lysere billeder, ingen gul til pynt, og faner, der ikke ligner
+   knapper. Farver, skrift og den mørke bund er de samme. */
+/* 1. Færre kasser: Tryg handel, de tre trin, nyhedsbrevet og kampagnenoten står frit i stedet for i hver sin kasse. */
+.feed-rail .rail-box{padding:18px 0 0;border:0;border-top:1px solid var(--line);border-radius:0;background:none;box-shadow:none}
+.free-note{padding:0;border-radius:0;background:none}
+.camp{padding:26px 0 0;border:0;border-top:1px solid var(--line);border-radius:0;background:none}
+.hs-steps li{padding:4px 20px 6px 0;border:0;border-radius:0;background:none}
+.hs-steps li+li{padding-left:20px;border-left:1px solid var(--line)}
+.hs-num{position:static;order:-1;font-size:.75rem;font-family:var(--mono);font-weight:500;letter-spacing:.12em;color:var(--muted)}
+.hs-num::before{content:"0"}
+.hs-ico{width:auto;height:auto;margin:2px 0 4px;border-radius:0;background:none;color:var(--text);justify-self:start;place-items:start}
+@media (max-width:720px){
+  .hs-steps{gap:0}
+  .hs-steps li,.hs-steps li+li{grid-template-columns:40px minmax(0,1fr);padding:16px 0;border-left:0}
+  .hs-steps li+li{border-top:1px solid var(--line)}
+  .hs-steps li:first-child{padding-top:6px}
+  .hs-num{display:none}
+  .hs-steps h3{padding-right:0}
+}
+/* 2. Lysere billeder: skyggen ligger kun bag teksten, ikke over hele billedet. */
+.ftile-welcome .ftile-shade{background:linear-gradient(90deg,rgba(11,10,12,.9) 0%,rgba(11,10,12,.7) 30%,rgba(11,10,12,.12) 58%,rgba(11,10,12,0) 100%)}
+@container (max-width:519px){.ftile-welcome .ftile-shade{background:linear-gradient(180deg,rgba(11,10,12,0) 0%,rgba(11,10,12,0) 42%,rgba(11,10,12,.6) 62%,rgba(11,10,12,.94) 86%)}}
+.catcard::after{background:linear-gradient(180deg,rgba(11,10,12,0) 28%,rgba(11,10,12,.86) 100%)}
+@media (max-width:640px){.catcard::after{background:linear-gradient(180deg,rgba(11,10,12,0) 48%,rgba(11,10,12,.82) 100%)}}
+.catcard img{filter:brightness(1.12)}
+.panel.img::before{background:linear-gradient(180deg,rgba(11,10,12,0) 0%,rgba(11,10,12,.3) 42%,rgba(11,10,12,.9) 100%)}
+/* 3. Ingen gul til pynt: etiketter, nedtælling og pilen er lyse eller grå. Gul er stadig stjerner, guld-niveau og advarsler. */
+.label.brass{color:var(--muted)}
+.fbadge.later,.ftile-count{color:#F6F0EB}
+.feed-new a{text-decoration-color:var(--line-2)}
+.feed-new a::after{color:var(--muted)}
+/* 4. Fanerne på forsiden er faner med en streg under, ikke piller, så knapperne står alene. */
+.feed-tabs{gap:22px;border-bottom:1px solid var(--line)}
+.feed-tabs a{height:44px;padding:0;border:0;border-radius:0;color:var(--muted);box-shadow:inset 0 -2px 0 transparent}
+.feed-tabs a:hover{color:var(--text)}
+.feed-tabs a[aria-current=page]{background:none;color:var(--text);box-shadow:inset 0 -2px 0 var(--text)}
