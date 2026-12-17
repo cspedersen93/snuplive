@@ -2578,12 +2578,6 @@ a.feed-live-cta:hover{text-decoration:underline;text-underline-offset:3px}
   .openbar-long,.openbar-buyer{display:none}
   .openbar-short{display:inline}
 }
-.open-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.open-card{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:18px;border-radius:18px;background:var(--bg-2);border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 10px 30px -18px rgba(0,0,0,.7)}
-.open-card p{color:var(--muted);font-size:.9375rem}
-.open-h{font-size:1.25rem;line-height:1.2;font-weight:700}
-.open-card .btn{min-height:44px;margin-top:auto}
-@media (max-width:700px){.open-cards{grid-template-columns:1fr}.open-card .btn{align-self:stretch;justify-content:center}}
 
 /* Log ud på telefon: kontomenuen skjuler knappen under 900 px, så den står nederst på Min konto. */
 .logout-m{display:none;margin-top:28px}
@@ -2725,3 +2719,44 @@ html:has(.vstage.is-full) .modal{z-index:89}
 .shop-rules li{position:relative;padding:16px 0 16px 30px;border-bottom:1px solid var(--line);color:var(--muted)}
 .shop-rules li::before{content:"";position:absolute;left:0;top:27px;width:16px;height:2px;background:var(--red)}
 #butikker,#tilbud{scroll-margin-top:90px}
+
+/* Forsiden, december 2026: to knapper under overskriften i stedet for to kort, og på telefon står det store kort med
+   billedet lige efter overskriften, så første skærm ikke kun er tekst. */
+.feed-ctas{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+.feed-ctas .btn{min-height:48px}
+.feed-sub{display:flex;flex-direction:column;gap:8px}
+.feed-sub:empty{display:none}
+.feed-sub .free-note{margin-top:0}
+@media (max-width:700px){
+  .feed-top{display:contents}
+  .feed-head{order:1}
+  .home-feed>.feed-hero{order:2}
+  .feed-sub{order:3}
+  .feed-tabs{order:4}
+  .feed-top>.prog{order:5}
+  .feed-top>.fresh{order:6}
+  .home-feed>*{order:7}
+  .feed-ctas .btn{flex:1 1 0;padding-inline:.8em;white-space:nowrap}
+}
+/* Bjælken øverst på telefon: mærket og ét link på én linje. */
+a.openbar-short{font-weight:600}
+@media (max-width:700px){.openbar .wrap{flex-wrap:nowrap}.openbar-links{display:none}}
+/* Bunden: overskriften er en knap, som kun kan trykkes på telefon. Der er grupperne foldet sammen. */
+.foot-group h2 button{all:unset;display:inline-flex;align-items:center;gap:8px;font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit}
+.foot-pm{display:none}
+@media (min-width:900px){.foot-group h2 button{pointer-events:none}}
+@media (max-width:899px){
+  .foot-grid{grid-template-columns:minmax(0,1fr);gap:0;padding-block:32px 8px}
+  .foot-grid>div:first-child{margin-bottom:18px}
+  .foot-group{border-top:1px solid var(--line)}
+  .foot-group:last-child{border-bottom:1px solid var(--line)}
+  .foot-group h2{margin:0}
+  .foot-group h2 button{display:flex;justify-content:space-between;width:100%;min-height:52px;cursor:pointer;color:var(--text)}
+  .foot-group h2 button:focus-visible{outline:2px solid var(--red-text);outline-offset:-2px}
+  .foot-pm{display:inline;font-size:1.125rem;letter-spacing:0;color:var(--red-text)}
+  .foot-group ul{display:none}
+  .foot-group.is-open ul{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;padding-bottom:16px}
+  .foot-group.is-open ul a,.foot-group.is-open ul .sup-link{display:inline-flex;align-items:center;min-height:40px}
+}
+/* Tryg handel står alene i rækken nu: på computer de tre punkter ved siden af hinanden. */
+@media (min-width:900px){.feed-rail .rail-checks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 24px}}

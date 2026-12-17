@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { COMPANY, companyLine, PROFILES } from "@/lib/company";
 import { MAIN_CATEGORIES } from "@/lib/format";
+import FootGroup from "./FootGroup";
 import SupportLink from "./SupportLink";
 
 export default function Footer() {
@@ -15,37 +16,26 @@ export default function Footer() {
             </Link>
             <p>Second hand, du kan se live, før du køber. Spørg sælgeren i chatten, og køb med ét tryk.</p>
           </div>
-          <div>
-            <h2>Køb</h2>
-            <ul>
+          <FootGroup title="Køb">
               <li><Link href="/live">Live nu</Link></li>
               <li><Link href="/til-salg">Til salg</Link></li>
               <li><Link href="/kategori">Kategorier</Link></li>
               <li><Link href="/saadan-virker-det">Sådan virker det</Link></li>
               <li><Link href="/kurv">Mine køb</Link></li>
               <li><Link href="/nyhedsbrev">Nyhedsbrev</Link></li>
-            </ul>
-          </div>
-          <div>
-            <h2>Sælg</h2>
-            <ul>
+          </FootGroup>
+          <FootGroup title="Sælg">
               <li><Link href="/saelg">Sælg dine varer</Link></li>
               <li><Link href="/butikker">For butikker</Link></li>
               <li><Link href="/opret">Opret konto</Link></li>
               <li><Link href="/studio">Mine shows</Link></li>
-            </ul>
-          </div>
-          <div>
-            <h2>Kategorier</h2>
-            <ul>
+          </FootGroup>
+          <FootGroup title="Kategorier">
               {MAIN_CATEGORIES.map((c) => (
                 <li key={c.key}><Link href={`/kategori/${c.slug}`}>{c.short}</Link></li>
               ))}
-            </ul>
-          </div>
-          <div>
-            <h2>Hjælp</h2>
-            <ul>
+          </FootGroup>
+          <FootGroup title="Hjælp">
               <li><SupportLink>Skriv til os</SupportLink></li>
               <li><Link href="/faq">Spørgsmål og svar</Link></li>
               <li className="only-web"><Link href="/app">Hent appen</Link></li>
@@ -59,8 +49,7 @@ export default function Footer() {
               <li><Link href="/om-relived">Om Relived og kontakt</Link></li>
               <li><Link href="/en" lang="en" hrefLang="en">Relived in English</Link></li>
               <li><Link href="/saadan-virker-det#sortering">Sådan sorterer vi</Link></li>
-            </ul>
-          </div>
+          </FootGroup>
         </div>
         <div className="foot-bottom">
           <span>© {new Date().getFullYear()} {companyLine()} · {COMPANY.email}</span>

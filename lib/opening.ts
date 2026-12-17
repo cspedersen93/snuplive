@@ -1,8 +1,8 @@
 import { feeFreeDay, feeFreeState } from "@/lib/feeFree";
 import { launched } from "@/lib/launch";
 
-// Åbningen: Relived er åbnet og søger de første sælgere og købere. Bjælken øverst, forsidens overskrift og de to kort
-// (components/OpenBar.tsx og components/OpenCards.tsx) vises, så længe gratis-kampagnen er i gang
+// Åbningen: Relived er åbnet og søger de første sælgere og købere. Bjælken øverst, forsidens overskrift og de to knapper
+// (components/OpenBar.tsx og components/feed/HomeCtas.tsx) vises, så længe gratis-kampagnen er i gang
 // (Backoffice → Indstillinger). Når kampagnen slutter eller bliver stoppet, er siden som før.
 
 export interface Opening {

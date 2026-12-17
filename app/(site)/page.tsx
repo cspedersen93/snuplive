@@ -8,12 +8,11 @@ import { ItemTile, ShowTile, WelcomeTile } from "@/components/feed/FeedTiles";
 import Program from "@/components/feed/Program";
 import HowSimple from "@/components/HowSimple";
 import ShowPhone from "@/components/ShowPhone";
-import RailHello from "@/components/feed/RailHello";
+import HomeCtas from "@/components/feed/HomeCtas";
 import RailMine from "@/components/feed/RailMine";
 import { IconPlay } from "@/components/Icons";
 import ItemCard from "@/components/ItemCard";
 import NewsletterForm from "@/components/NewsletterForm";
-import OpenCards from "@/components/OpenCards";
 import RemindButton from "@/components/RemindButton";
 import FreeNote from "@/components/FreeNote";
 import ReuseCounter from "@/components/ReuseCounter";
@@ -127,28 +126,33 @@ export default async function Forside() {
                 {`${live.length} ${live.length === 1 ? "sælger er" : "sælgere er"} live nu`}
                 <span className="feed-live-go"> · Se med</span>
               </Link>
-            ) : (
-              <span className="label brass feed-eyebrow">{open ? "Vi er åbne" : "Lights. Camera. Relived."}</span>
+            ) : open ? null : (
+              // Mens åbningen er i gang, står "Vi er åbne" allerede i bjælken øverst.
+              <span className="label brass feed-eyebrow">Lights. Camera. Relived.</span>
             )}
-            {/* Mens åbningen er i gang (lib/opening.ts), fortæller overskriften, at vi er åbne og søger de første. */}
+            {/* Mens åbningen er i gang (lib/opening.ts), er overskriften kort, så billedet kan ses på første skærm på telefon. */}
             <h1 id="h-forside" className="h1 feed-h1">
               {open ? (
-                <>Danmarks nye <em className="s">live</em>-markedsplads for brugte varer er åben</>
+                <>Brugte varer, solgt <em className="s">live</em></>
               ) : (
                 <>Second hand, du kan se <em className="s">live</em>, før du køber</>
               )}
             </h1>
             <p className="feed-lede">
               {open
-                ? "Se varen på video, spørg sælgeren i chatten, og køb med ét tryk. Vi er lige gået i luften og søger de første sælgere og købere."
+                ? "Se varen på video, spørg sælgeren i chatten, og køb med ét tryk."
                 : "Brugt, som ny eller med prismærket på. Se varen på video, spørg sælgeren i chatten, og køb med ét tryk."}
             </p>
+            {/* De to veje ind, lige under overskriften: sælg eller opret en konto. Afløser de to kort "Til sælgere" og "Til købere". */}
+            {open ? <HomeCtas /> : null}
+          </div>
+
+          {/* På telefon står det store kort med billedet lige efter overskriften, og denne blok kommer under det. */}
+          <div className="feed-sub">
             <p className="feed-new"><a href="#saadan">Ny her? Se, hvordan det virker, i tre trin</a></p>
             <FreeNote />
             <ReuseCounter n={reused} />
           </div>
-
-          {open ? <OpenCards day={open.day} /> : null}
 
           <nav className="feed-tabs" aria-label="Vis">
             <Link href="/" aria-current="page">For dig</Link>
@@ -207,7 +211,6 @@ export default async function Forside() {
 
         {/* Kasserne står under shows og varer: først det, man kan købe, så forklaringerne. */}
         <aside className="feed-rail" aria-label="Kom godt i gang">
-          <RailHello />
           <section className="rail-box" aria-labelledby="h-rail-tryg">
             <h2 className="rail-h" id="h-rail-tryg">Tryg handel</h2>
             <ul className="rail-checks">

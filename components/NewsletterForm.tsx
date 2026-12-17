@@ -75,7 +75,8 @@ export default function NewsletterForm({
           maxLength={200}
           required
         />
-        <button className="btn btn-red" type="submit" disabled={busy}>{busy ? "Et øjeblik …" : button}</button>
+        {/* Ikke rød: røde knapper er til køb, live, opret og bliv sælger. */}
+        <button className="btn btn-ivory" type="submit" disabled={busy}>{busy ? "Et øjeblik …" : button}</button>
       </div>
       <label className="check">
         <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />

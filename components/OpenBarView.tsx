@@ -17,8 +17,8 @@ export default function OpenBarView({ day }: { day: string }) {
           Vær blandt de første sælgere og købere. 0 kr i gebyr til og med {day}.{" "}
           <Link href="/saadan-virker-det#priser">Se vilkår</Link>
         </span>
-        {/* På mobil en kort udgave, så bjælken ikke fylder for meget. */}
-        <span className="openbar-short">Vi søger de første sælgere og købere.</span>
+        {/* På mobil én linje: mærket og ét link, så bjælken ikke fylder to linjer. */}
+        <Link className="openbar-short" href="/saelg">Bliv en af de første sælgere</Link>
         <span className="openbar-links">
           <Link href="/saelg">Bliv sælger</Link>
           <Link className="openbar-buyer" href="/opret">Opret konto</Link>
