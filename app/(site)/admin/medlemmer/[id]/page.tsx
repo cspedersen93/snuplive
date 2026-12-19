@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import Avatar from "@/components/Avatar";
 import SetupNotice from "@/components/SetupNotice";
 import { num, requireAdmin } from "@/lib/admin";
+import { COMPANY } from "@/lib/company";
 import { isAdminEmail } from "@/lib/mail";
 import { clock, dayLabel, kr, vareOrd } from "@/lib/format";
 import OrdersTable, { ORDER_SELECT, type AdminOrder } from "../../OrdersTable";
@@ -11,6 +12,7 @@ import type { MemberRow } from "../../types";
 import { BadgeList, LevelChip } from "@/components/Level";
 import { toProgress } from "@/lib/levels";
 import DeleteMember, { type DeleteCheck } from "./DeleteMember";
+import MailMember from "./MailMember";
 import SellerClosed from "./SellerClosed";
 import VipToggle from "./VipToggle";
 
@@ -136,6 +138,13 @@ export default async function Medlem({ params }: { params: Promise<{ id: string 
       ) : null}
       <h2 className="h3">Køb</h2>
       {bought.length ? <OrdersTable orders={bought} /> : <div className="empty">Ingen køb endnu.</div>}
+
+      {m.email && !/^slettet-[0-9a-f]+@relived\.dk$/i.test(m.email) ? (
+        <div className="box">
+          <h2 className="h3" style={{ marginBottom: 8 }}>Skriv til medlemmet</h2>
+          <MailMember user={id} name={m.display_name?.trim() || m.handle} email={m.email} replyTo={COMPANY.email} />
+        </div>
+      ) : null}
 
       <div className="box">
         <h2 className="h3" style={{ marginBottom: 8 }}>Slet bruger</h2>
