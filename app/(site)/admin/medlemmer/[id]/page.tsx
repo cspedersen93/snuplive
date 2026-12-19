@@ -3,12 +3,14 @@ import { notFound } from "next/navigation";
 import Avatar from "@/components/Avatar";
 import SetupNotice from "@/components/SetupNotice";
 import { num, requireAdmin } from "@/lib/admin";
+import { isAdminEmail } from "@/lib/mail";
 import { clock, dayLabel, kr, vareOrd } from "@/lib/format";
 import OrdersTable, { ORDER_SELECT, type AdminOrder } from "../../OrdersTable";
 import ShowsTable, { type ShowRow } from "../../ShowsTable";
 import type { MemberRow } from "../../types";
 import { BadgeList, LevelChip } from "@/components/Level";
 import { toProgress } from "@/lib/levels";
+import DeleteMember, { type DeleteCheck } from "./DeleteMember";
 import SellerClosed from "./SellerClosed";
 import VipToggle from "./VipToggle";
 
@@ -19,7 +21,7 @@ const when = (iso: string | null) => (iso ? `${dayLabel(iso).toLowerCase()} kl. 
 
 export default async function Medlem({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { admin } = await requireAdmin(`/admin/medlemmer/${id}`);
+  const { admin, user: me } = await requireAdmin(`/admin/medlemmer/${id}`);
   if (!admin) return <SetupNotice />;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 
@@ -44,6 +46,18 @@ export default async function Medlem({ params }: { params: Promise<{ id: string 
   // Har Relived lukket sælgerprofilen (0042_rettelser.sql)? Uden filen fejler kaldet, og boksen vises ikke.
   const closedQ = await admin.from("seller_closures").select("closed_at").eq("user_id", id).maybeSingle();
   const closedAt = closedQ.error ? null : ((closedQ.data as { closed_at: string } | null)?.closed_at ?? null);
+
+  // Slet bruger (0049_slet_medlem.sql). Uden filen fejler kaldet, og boksen siger, at filen skal køres først.
+  const delQ = await admin.rpc("admin_member_delete_check", { p_id: id });
+  const delCheck = delQ.error ? null : (delQ.data as DeleteCheck);
+  const delLocked =
+    me?.id === id
+      ? "Du kan ikke slette din egen konto her."
+      : isAdminEmail(m.email)
+        ? "En administrator kan ikke slettes her."
+        : !delCheck
+          ? "Kør 0049_slet_medlem.sql i Supabase, før medlemmer kan slettes her."
+          : null;
 
   return (
     <div className="adm-page">
@@ -122,6 +136,16 @@ export default async function Medlem({ params }: { params: Promise<{ id: string 
       ) : null}
       <h2 className="h3">Køb</h2>
       {bought.length ? <OrdersTable orders={bought} /> : <div className="empty">Ingen køb endnu.</div>}
+
+      <div className="box">
+        <h2 className="h3" style={{ marginBottom: 8 }}>Slet bruger</h2>
+        <DeleteMember
+          user={id}
+          handle={m.handle}
+          check={delCheck ?? { orders: 0, open_orders: 0, paying: 0, open_issues: 0, unpaid: 0, debt: 0, live: 0 }}
+          locked={delLocked}
+        />
+      </div>
     </div>
   );
 }

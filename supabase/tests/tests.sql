@@ -1318,5 +1318,82 @@ select t.ok((select handle ~ '^bruger[0-9]*$' from profiles where id = '00000000
 select t.ok((select handle from profiles where id = '00000000-0000-0000-0000-0000000000e3') = 'hanne', 'brugernavne: andre får navnet fra mailadressen som før');
 delete from auth.users where id in ('00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-0000000000e2', '00000000-0000-0000-0000-0000000000e3');
 
+-- ── 0049: Backoffice sletter et medlem ──
+reset role;
+select set_config('request.jwt.claims', '', false);
+insert into auth.users (id, email) values
+  ('00000000-0000-0000-0000-00000000d5f1', 'slet.uden@mail.dk'),
+  ('00000000-0000-0000-0000-00000000d5f2', 'Slet.Koeber@mail.dk'),
+  ('00000000-0000-0000-0000-00000000d5f3', 'slet.saelger@mail.dk');
+update profiles set display_name = 'Uden Ordrer', avatar_path = '00000000-0000-0000-0000-00000000d5f1/a.jpg', is_seller = true where id = '00000000-0000-0000-0000-00000000d5f1';
+update profiles set display_name = 'Karen Køber', area = 'Hvidovre', avatar_path = '00000000-0000-0000-0000-00000000d5f2/a.jpg', bio = 'Hej' where id = '00000000-0000-0000-0000-00000000d5f2';
+update profiles set display_name = 'Søren Sælger', is_seller = true where id = '00000000-0000-0000-0000-00000000d5f3';
+insert into shows (id, seller_id, title, status) values
+  ('10000000-0000-0000-0000-00000000d5f1', '00000000-0000-0000-0000-00000000d5f1', 'Uden ordrer', 'planned'),
+  ('10000000-0000-0000-0000-00000000d5f3', '00000000-0000-0000-0000-00000000d5f3', 'Med ordre', 'ended'),
+  ('10000000-0000-0000-0000-00000000d5f4', '00000000-0000-0000-0000-00000000d5f3', 'Planlagt uden ordre', 'planned');
+insert into items (id, show_id, seller_id, name, price, images, clip_path) values
+  ('20000000-0000-0000-0000-00000000d5f1', '10000000-0000-0000-0000-00000000d5f1', '00000000-0000-0000-0000-00000000d5f1', 'Vase', 50, array['00000000-0000-0000-0000-00000000d5f1/20000000-0000-0000-0000-00000000d5f1/v.jpg'], '00000000-0000-0000-0000-00000000d5f1/20000000-0000-0000-0000-00000000d5f1/clip-a1.mp4'),
+  ('20000000-0000-0000-0000-00000000d5f3', '10000000-0000-0000-0000-00000000d5f3', '00000000-0000-0000-0000-00000000d5f3', 'Solgt stol', 100, array['00000000-0000-0000-0000-00000000d5f3/20000000-0000-0000-0000-00000000d5f3/s.jpg'], null),
+  ('20000000-0000-0000-0000-00000000d5f4', '10000000-0000-0000-0000-00000000d5f3', '00000000-0000-0000-0000-00000000d5f3', 'Usolgt lampe', 80, array['00000000-0000-0000-0000-00000000d5f3/20000000-0000-0000-0000-00000000d5f4/l.jpg'], null);
+insert into orders (id, checkout_id, buyer_id, seller_id, show_id, status, delivery, items_amount, shipping_amount, fee_amount, total_amount, ship_name, ship_line1, ship_postal_code, ship_city, paid_at)
+  values ('30000000-0000-0000-0000-00000000d5f1', gen_random_uuid(), '00000000-0000-0000-0000-00000000d5f2', '00000000-0000-0000-0000-00000000d5f3', '10000000-0000-0000-0000-00000000d5f3', 'paid', 'ship', 100, 39, 0, 139, 'Karen Køber', 'Vej 1', '2650', 'Hvidovre', now());
+insert into sales (item_id, show_id, seller_id, buyer_id, price, status, order_id)
+  values ('20000000-0000-0000-0000-00000000d5f3', '10000000-0000-0000-0000-00000000d5f3', '00000000-0000-0000-0000-00000000d5f3', '00000000-0000-0000-0000-00000000d5f2', 100, 'paid', '30000000-0000-0000-0000-00000000d5f1');
+insert into follows (follower_id, seller_id) values ('00000000-0000-0000-0000-00000000d5f2', '00000000-0000-0000-0000-00000000d5f3');
+insert into seller_addresses (user_id, name, address1, zipcode, city) values ('00000000-0000-0000-0000-00000000d5f3', 'Søren Sælger', 'Gade 2', '2650', 'Hvidovre');
+insert into waitlist (email, role, consent_at) values ('slet.uden@mail.dk', 'buyer', now()), ('slet.koeber@mail.dk', 'buyer', now());
+insert into messages (show_id, user_id, handle, body) values ('10000000-0000-0000-0000-00000000d5f3', '00000000-0000-0000-0000-00000000d5f2', (select handle from profiles where id = '00000000-0000-0000-0000-00000000d5f2'), 'Er den pæn?');
+
+select t.ok((public.admin_member_delete_check('00000000-0000-0000-0000-00000000d5f1') ->> 'orders') = '0', 'slet medlem: et medlem uden ordrer har 0 ordrer');
+select t.ok((public.admin_member_delete_check('00000000-0000-0000-0000-00000000d5f2') ->> 'open_orders') = '1', 'slet medlem: en betalt ordre, der ikke er afsluttet, tæller som åben');
+select t.throws($$select public.admin_delete_member('00000000-0000-0000-0000-00000000d5f2')$$, 'ikke er afsluttet');
+select t.throws($$select public.admin_delete_member('00000000-0000-0000-0000-00000000d5f3')$$, 'ikke er afsluttet');
+select t.throws($$select public.admin_delete_member('00000000-0000-0000-0000-00000000d5ff')$$, 'findes ikke');
+select t.ok((select display_name from profiles where id = '00000000-0000-0000-0000-00000000d5f2') = 'Karen Køber', 'slet medlem: intet er ændret, når sletningen bliver afvist');
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000d5f2"}', false);
+select t.throws($$select public.admin_delete_member('00000000-0000-0000-0000-00000000d5f1')$$, 'permission denied');
+select t.throws($$select public.admin_member_delete_check('00000000-0000-0000-0000-00000000d5f1')$$, 'permission denied');
+reset role;
+select set_config('request.jwt.claims', '', false);
+
+-- Uden ordrer: funktionen rydder nyhedsbrevet og melder "delete". Serveren sletter så login-kontoen, og resten følger med.
+create temp table slet_r as select public.admin_delete_member('00000000-0000-0000-0000-00000000d5f1') as r;
+select t.ok((select r ->> 'mode' from slet_r) = 'delete', 'slet medlem: uden ordrer slettes medlemmet helt');
+select t.ok((select r -> 'files' -> 'avatars' from slet_r) = '["00000000-0000-0000-0000-00000000d5f1/a.jpg"]'::jsonb and (select r -> 'files' -> 'items' from slet_r) = '["00000000-0000-0000-0000-00000000d5f1/20000000-0000-0000-0000-00000000d5f1/v.jpg"]'::jsonb
+            and (select r -> 'files' -> 'clips' from slet_r) = '["00000000-0000-0000-0000-00000000d5f1/20000000-0000-0000-0000-00000000d5f1/clip-a1.mp4"]'::jsonb, 'slet medlem: profilbillede, varebilleder og klip er med på listen over filer');
+select t.ok(not exists (select 1 from waitlist where email = 'slet.uden@mail.dk'), 'slet medlem: nyhedsbrevet er afmeldt');
+delete from auth.users where id = '00000000-0000-0000-0000-00000000d5f1';
+select t.ok(not exists (select 1 from profiles where id = '00000000-0000-0000-0000-00000000d5f1') and not exists (select 1 from shows where id = '10000000-0000-0000-0000-00000000d5f1')
+            and not exists (select 1 from items where id = '20000000-0000-0000-0000-00000000d5f1'), 'slet medlem: profil, show og vare er væk, når login-kontoen er slettet');
+
+-- Med ordrer: når ordren er afsluttet, gøres køberen anonym, og ordren bliver stående.
+update orders set status = 'completed', completed_at = now(), transfer_status = 'done' where id = '30000000-0000-0000-0000-00000000d5f1';
+update sales set status = 'done' where order_id = '30000000-0000-0000-0000-00000000d5f1';
+drop table slet_r;
+create temp table slet_r as select public.admin_delete_member('00000000-0000-0000-0000-00000000d5f2') as r;
+select t.ok((select r ->> 'mode' from slet_r) = 'anonymise' and (select r ->> 'orders' from slet_r) = '1', 'slet medlem: med en ordre gøres medlemmet anonymt');
+select t.ok((select handle ~ '^slettet\.[0-9a-f]{8}$' and display_name is null and area is null and avatar_path is null and bio is null from profiles where id = '00000000-0000-0000-0000-00000000d5f2'),
+            'slet medlem: navn, område, billede og tekst er væk, og brugernavnet er tilfældigt');
+select t.ok(exists (select 1 from orders where id = '30000000-0000-0000-0000-00000000d5f1' and buyer_id = '00000000-0000-0000-0000-00000000d5f2'), 'slet medlem: ordren står der stadig');
+select t.ok(not exists (select 1 from follows where follower_id = '00000000-0000-0000-0000-00000000d5f2') and not exists (select 1 from waitlist where lower(email) = 'slet.koeber@mail.dk'),
+            'slet medlem: følger og nyhedsbrev er væk');
+select t.ok((select handle from messages where user_id = '00000000-0000-0000-0000-00000000d5f2' limit 1) ~ '^slettet\.', 'slet medlem: navnet i chatten er skiftet');
+select t.ok((select public.admin_delete_member('00000000-0000-0000-0000-00000000d5f2') ->> 'mode') = 'anonymise', 'slet medlem: kan køres igen uden fejl');
+
+-- Sælgeren med ordren: varen på ordren og showet bliver stående, resten fjernes.
+select t.ok((select public.admin_delete_member('00000000-0000-0000-0000-00000000d5f3') ->> 'mode') = 'anonymise', 'slet medlem: en sælger med en ordre gøres anonym');
+select t.ok(exists (select 1 from items where id = '20000000-0000-0000-0000-00000000d5f3') and exists (select 1 from shows where id = '10000000-0000-0000-0000-00000000d5f3'),
+            'slet medlem: den solgte vare og showet med ordren står der stadig');
+select t.ok(not exists (select 1 from items where id = '20000000-0000-0000-0000-00000000d5f4') and not exists (select 1 from shows where id = '10000000-0000-0000-0000-00000000d5f4')
+            and not exists (select 1 from seller_addresses where user_id = '00000000-0000-0000-0000-00000000d5f3'), 'slet medlem: usolgte varer, shows uden ordrer og afsenderadressen er væk');
+select t.ok(not exists (select 1 from items where seller_id = '00000000-0000-0000-0000-00000000d5f3' and for_sale), 'slet medlem: intet fra sælgeren er til salg');
+drop table slet_r;
+-- Ryd op, så de andre tal i testen ikke flytter sig.
+delete from sales where order_id = '30000000-0000-0000-0000-00000000d5f1';
+delete from orders where id = '30000000-0000-0000-0000-00000000d5f1';
+delete from auth.users where id in ('00000000-0000-0000-0000-00000000d5f2', '00000000-0000-0000-0000-00000000d5f3');
+
 select t.ok((select count(*) from pg_publication_tables where pubname = 'supabase_realtime') = 4, 'realtime er slået til for shows, ting, chat og snup');
 \echo 'Alle tests bestået'
